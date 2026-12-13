@@ -1,0 +1,36 @@
+# Task 5 (Decision Tree + Agglomerative) Phase 2 settings.
+# Provisional Task 5 decisions, not team-wide approvals: reports/phase2/task5_experimental_protocol.md.
+# Seed, split fractions and CV folds come from config.yaml; the Phase 1 baseline parameters come from
+# config.yaml classification.decision_tree and clustering.agglomerative.baseline.
+
+decision_tree:
+  scoring: f1            # primary selection metric (positive class: IsCanceled = 1)
+  threshold: 0.5         # default predict() threshold; not tuned
+  search:
+    n_iter: 50           # RandomizedSearchCV draws, scored on 5-fold stratified CV of the training split
+    space:
+      criterion: [gini, entropy]
+      max_depth: [4, 6, 8, 10, 12, 15, 20, 25, null]
+      min_samples_split: [2, 10, 20, 50, 100]
+      min_samples_leaf: [1, 5, 10, 20, 50, 100]
+      max_features: [null, sqrt, 0.5]
+      class_weight: [null, balanced]
+      ccp_alpha: [0.0, 0.00001, 0.0001, 0.001]
+  top_features: 20       # bars in the feature-importance figure
+
+agglomerative:
+  # Same six inputs as the DBSCAN baseline and the Task 1 K-Means proposal. No outcomes, no ADR.
+  features: [LeadTime, StaysInWeekendNights, StaysInWeekNights, Adults, Children, Babies]
+  log1p: true            # all six are non-negative counts/durations
+  # Summarised per cluster after fitting, for interpretation only.
+  profile_columns: [ADR, MarketSegment, CustomerType, DepositType, Meal, IsRepeatedGuest,
+                    TotalOfSpecialRequests]
+  sample_size: 8000
+  dendrogram_leaves: 30
+  baseline: {n_clusters: 3, linkage: ward, metric: euclidean}
+  search:
+    n_clusters: [2, 3, 4, 5, 6, 7, 8, 9, 10]
+    linkage: [ward, complete, average, single]
+    metric: [euclidean, manhattan, cosine]   # Ward only supports Euclidean; other pairs are skipped
+    min_cluster_fraction: 0.02               # fixed before the search
+  stability_runs: 20     # reported only; not a selection filter

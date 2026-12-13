@@ -52,10 +52,11 @@ def log1p_nonneg(X):
     return np.log1p(np.clip(X, 0, None))
 
 
-def build_preprocessor():
-    return Pipeline([("impute", SimpleImputer(strategy="median")),
-                     ("log1p", FunctionTransformer(log1p_nonneg, feature_names_out="one-to-one")),
-                     ("scale", StandardScaler())])
+def build_preprocessor(log1p=True):
+    steps = [("impute", SimpleImputer(strategy="median"))]
+    if log1p:
+        steps.append(("log1p", FunctionTransformer(log1p_nonneg, feature_names_out="one-to-one")))
+    return Pipeline(steps + [("scale", StandardScaler())])
 
 
 def draw_sample(df, n, seed):
@@ -101,12 +102,12 @@ def search(X, space):
     return pd.DataFrame(rows)
 
 
-def select_best(grid, min_cluster_fraction):
-    """Highest Euclidean silhouette (Davies-Bouldin tie-break) among configs whose every cluster holds at
-    least `min_cluster_fraction` of the sample; falls back to all defined configs if none qualify."""
-    defined = grid.dropna(subset=["silhouette"])
+def select_best(grid, min_cluster_fraction, score="silhouette"):
+    """Highest `score` (Euclidean silhouette by default; Davies-Bouldin tie-break) among configs whose every
+    cluster holds at least `min_cluster_fraction` of the sample; falls back to all defined configs if none qualify."""
+    defined = grid.dropna(subset=[score])
     eligible = defined[defined["min_cluster_fraction"] >= min_cluster_fraction]
-    best = (eligible if len(eligible) else defined).sort_values(["silhouette", "davies_bouldin"],
+    best = (eligible if len(eligible) else defined).sort_values([score, "davies_bouldin"],
                                                                   ascending=[False, True]).iloc[0]
     return {"n_clusters": int(best["n_clusters"]), "linkage": best["linkage"], "metric": best["metric"]}
 
@@ -125,7 +126,8 @@ def stability(df, sample, labels, preprocessor, features, params, runs, sample_s
                         "n_shared": int(len(shared)), "ari": ari})
     aris = np.array([p["ari"] for p in per_run if p["ari"] is not None])
     summary = ({"mean": float(aris.mean()), "median": float(np.median(aris)), "min": float(aris.min()),
-                "max": float(aris.max())} if len(aris) else None)
+                "max": float(aris.max()), "std": float(aris.std(ddof=1)) if len(aris) > 1 else None}
+               if len(aris) else None)
     return {"runs": runs, "summary": summary, "per_run": per_run}
 
 
@@ -296,21 +298,21 @@ def _plot_sizes(labels, path):
     _savefig(fig, path)
 
 
-def _plot_comparison(rows, path):
-    fig, axes = plt.subplots(1, 2, figsize=(8, 3.5))
-    for ax, column, note in ((axes[0], "silhouette_euclidean", "higher is better"),
-                             (axes[1], "davies_bouldin", "lower is better")):
+def _plot_comparison(rows, path, columns=(("silhouette_euclidean", "higher is better"),
+                                          ("davies_bouldin", "lower is better"))):
+    fig, axes = plt.subplots(1, len(columns), figsize=(4 * len(columns), 3.5))
+    for ax, (column, note) in zip(axes, columns):
         ax.bar(rows["configuration"], rows[column], color=["#999999", "#3b6ea5"][:len(rows)])
-        ax.set_title(f"{column} ({note})")
+        ax.set_title(f"{column} ({note})", fontsize=9)
         for i, v in enumerate(rows[column]):
             ax.text(i, v, f"{v:.3f}", ha="center", va="bottom")
     _savefig(fig, path)
 
 
-def _plot_search(grid, path):
+def _plot_search(grid, path, column="silhouette", label="silhouette (Euclidean)"):
     fig, ax = plt.subplots(figsize=(8, 4.5))
     for (l, m), g in grid.groupby(["linkage", "metric"]):
-        ax.plot(g["n_clusters"], g["silhouette"], marker="o", ms=3, label=f"{l}/{m}")
-    ax.set(xlabel="n_clusters", ylabel="silhouette (Euclidean)", title="Silhouette across the search space")
+        ax.plot(g["n_clusters"], g[column], marker="o", ms=3, label=f"{l}/{m}")
+    ax.set(xlabel="n_clusters", ylabel=label, title="Silhouette across the search space")
     ax.legend(fontsize=7, ncol=2)
     _savefig(fig, path)
