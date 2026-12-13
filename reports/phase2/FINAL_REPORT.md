@@ -24,7 +24,7 @@ Regression, Classification, Clustering, and End-to-End Application
 | ______________________________ | __________________ | __________________ |
 | ______________________________ | __________________ | __________________ |
 | ______________________________ | __________________ | __________________ |
-| ______________________________ | __________________ | __________________ |
+| Seifallah Magdy | 2301147 | seifallahmagdy |
 | ______________________________ | __________________ | __________________ |
 
 **Repository URL:** ______________________________
@@ -300,67 +300,324 @@ TODO: Summarize your own implementation and checks; link relevant commits/PRs. N
 
 # Task 5: Decision Tree Classification + Hierarchical Clustering
 
+**Owner: Seifallah Magdy | ID: 2301147 | GitHub: seifallahmagdy**
+
+Results generated on 12 December 2026. Every number below comes from the files in `outputs/task5/tables/`, produced by the commands in section 4. The experimental settings are a **provisional Task 5 protocol** ([task5_experimental_protocol.md](task5_experimental_protocol.md)). The team's written Phase 2 agreement was not available, so they are not presented as team-wide decisions.
+
 ### 1. Objective and implementation
 
-TODO: Explain what you implemented, the relevant prediction/analysis point, and the source files.
+- **Decision Tree:** predict whether a booking is eventually cancelled (`IsCanceled`, positive class 1). This is a **retrospective classification experiment** on completed records, not a reliable predictor of future cancellations; section 3 gives the evidence.
+- **Agglomerative clustering:** describe booking segments from booking attributes only, with no outcome used for fitting or selection.
+
+Source files:
+
+- `src/classification/decision_tree_phase2.py`: baseline vs tuned, freeze, one-time final test, duplicate audit, group-aware sensitivity. The baseline pipeline is the merged Phase 1 `decision_tree.build_pipeline()`.
+- `src/clustering/agglomerative_phase2.py`: Phase 2 baseline, search and stability. It reuses the helpers in `src/clustering/agglomerative.py` and the metrics in `src/evaluation/clustering.py`.
+- `src/inference/task5.py`: application interfaces.
+- `configs/phase2_task5.yaml`: all Task 5 settings. Seed, split and CV folds come from `config.yaml`.
+- `src/evaluation/task5_qc.py`, `src/evaluation/task5_timing.py`: checks added after the experiments (reference distances, unknown inputs, prediction cutoff, Country sensitivity).
+- `tests/test_task5_*.py`.
+
+Phase 1 outputs (`outputs/decision_tree_classification_*`, `outputs/tables/agglomerative_*`) are unchanged.
 
 ### 2. Methods and results
 
 #### Decision Tree Classification
 
-Describe features/preprocessing, baseline settings, search space, CV/selection metric, best settings, and classification threshold policy.
+**Features and preprocessing.** The tree uses the team's shared classification policy (`booking.task_features("classification")`), the same 20 raw inputs as XGBoost.
 
-| Version | Evaluation split / CV | Accuracy | Precision | Recall | F1 | ROC-AUC / PR-AUC | Training time |
+- **Excluded:** `IsCanceled`, `ReservationStatus`, `ReservationStatusDate`, `ADR`, `DepositType`, `AssignedRoomType`, `BookingChanges`, `DaysInWaitingList`, and the arrival year, week and day.
+- **Preprocessing:** the shared `build_preprocessor("classification")`. It adds TotalGuests, IsFamily, hasCompany, hasAgent and TotalNights; groups Country into the training top 10 plus "Other"; fills missing values with the median or "Missing"; and one-hot encodes categories, ignoring unseen ones. This gives 61 encoded columns.
+- **Fitting boundary:** everything is fitted on training rows, and refitted inside every CV fold.
+
+**Data, split and CV.**
+
+- **Rows:** `load_h2()` keeps 78,936 of 79,330 rows; exact duplicates are retained.
+- **Split:** the shared stratified, test-first split (seed 42): 55,254 train / 11,841 validation / 11,841 test. It was rebuilt and checked row by row against `outputs/xgb_classification_splits.csv` (match: true).
+- **CV:** 5-fold `StratifiedKFold` on the training split only.
+
+**Baseline and search.**
+
+- **Baseline:** scikit-learn defaults with seed 42 (gini, unlimited depth). The search used the same folds.
+- **Search:** `RandomizedSearchCV`, 50 draws, seed 42, refit on F1, over:
+  - `criterion` {gini, entropy}
+  - `max_depth` {4, 6, 8, 10, 12, 15, 20, 25, None}
+  - `min_samples_split` {2, 10, 20, 50, 100}
+  - `min_samples_leaf` {1, 5, 10, 20, 50, 100}
+  - `max_features` {None, sqrt, 0.5}
+  - `class_weight` {None, balanced}
+  - `ccp_alpha` {0, 1e-5, 1e-4, 1e-3}
+- **Best configuration:** gini, `max_depth=15`, `min_samples_split=10`, `min_samples_leaf=1`, `max_features=None`, `class_weight=balanced`, `ccp_alpha=1e-5`. The tree has depth 15 and 1,202 leaves, versus depth 50 and 9,153 leaves for the baseline.
+
+**Selection metric and threshold.** F1 of the cancelled class, at threshold 0.5.
+
+**Selection rule, fixed before running:** higher validation F1, with a tie keeping the baseline. The choice was frozen on 12 Dec 2026 at 09:13:30 UTC, with pipeline, data and split hashes, in `task_5_decision_tree_frozen_selection.json`.
+
+| Version | Evaluation | Accuracy | Balanced acc. | Precision | Recall | F1 | ROC-AUC | PR-AUC | Time |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline | 5-fold CV (mean ± std) | 0.822 ± 0.003 | 0.817 ± 0.003 | 0.785 ± 0.005 | 0.791 ± 0.005 | 0.788 ± 0.004 | 0.821 ± 0.003 | 0.714 ± 0.003 | CV 6.1 s |
+| Baseline | Validation | 0.825 | 0.819 | 0.792 | 0.786 | **0.789** | 0.823 | 0.720 | fit 0.87 s |
+| Tuned | 5-fold CV (mean ± std) | 0.825 ± 0.004 | 0.823 ± 0.005 | 0.779 ± 0.004 | 0.811 ± 0.007 | **0.795 ± 0.005** | 0.900 ± 0.003 | 0.866 ± 0.005 | search 32.0 s (250 fits) |
+| Tuned | Validation | 0.819 | 0.816 | 0.777 | 0.796 | 0.787 | **0.900** | **0.869** | refit 0.73 s |
+
+Validation confusion matrices `[[TN, FP], [FN, TP]]`: baseline `[[5873, 1019], [1058, 3891]]`; tuned `[[5762, 1130], [1009, 3940]]`.
+
+**Frozen selection: baseline.** Its validation F1 (0.7893) is above the tuned model's (0.7865), so the rule kept the baseline. The selection was not changed after seeing these numbers. The tuned tree had the higher CV F1, and the validation gap (0.003) is smaller than one CV standard deviation, so on F1 the two are effectively tied.
+
+**Final test (run once, after the freeze, at 09:21:10 UTC; 11,841 rows):**
+
+| Version | Accuracy | Balanced acc. | Precision | Recall | F1 | ROC-AUC | PR-AUC |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Baseline | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| Tuned | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
+| Baseline (frozen selection) | 0.826 | 0.822 | 0.792 | 0.793 | 0.792 | 0.826 | 0.721 |
+| Tuned (reference) | 0.821 | 0.818 | 0.776 | 0.803 | 0.789 | 0.900 | 0.868 |
 
-Add confusion matrices and final test rows only after choices are frozen.
+Test confusion matrices: baseline `[[5861, 1031], [1025, 3924]]`; tuned `[[5744, 1148], [975, 3974]]`. The test results agree with validation: nearly equal F1 (0.792 vs 0.789), and much better ranking for the tuned tree. They measure how well completed records are classified, not how well future cancellations are predicted.
+
+**Feature importance (tuned tree; association, not causation).** Impurity importance summed back to input columns:
+
+- Country 0.254, mostly `Country_PRT` at 0.232
+- LeadTime 0.237
+- MarketSegment 0.131
+- TotalOfSpecialRequests 0.119
+- ArrivalDateMonth 0.056
+- CustomerType 0.055
+- PreviousCancellations 0.040
 
 #### Agglomerative Clustering
 
-Describe features/scaling, sampling method and saved row identifiers, linkage/distance choices, cluster-count search, optimization criterion, and best settings.
+**Features, sample and preprocessing.**
 
-| Version | Population / sample size | Clusters | Silhouette | Davies-Bouldin | Training time |
+- **Inputs:** LeadTime, StaysInWeekendNights, StaysInWeekNights, Adults, Children, Babies. These are the same six inputs as DBSCAN and the Task 1 K-Means proposal. Outcome columns are rejected by the code, and ADR is not used.
+- **Sample:** a seeded simple random sample (seed 42) of 8,000 of the 78,936 `load_h2` rows, the same sample as Phase 1 (fingerprint `93aedda6576ba581`). Full hierarchical clustering needs O(n²) memory: about 256 MB here versus about 25 GB for all rows.
+- **Row IDs:** every label is saved with its `source_row`.
+- **Preprocessing:** median imputation → log1p (inputs clipped at 0) → `StandardScaler`, fitted on the sample.
+
+**Search, fixed before running.**
+
+- **Space:** k = 2–10; linkage Ward, complete, average, single; metric Euclidean, Manhattan, cosine. Ward is Euclidean only, giving 90 configurations.
+- **Size floor:** reject any configuration with a cluster under 2% of the sample.
+- **Score:** silhouette computed with each candidate's own distance metric.
+- **Tie-break:** Davies–Bouldin, which is Euclidean by definition.
+- **Stability:** 20 seeded resamples, reported but not used to select.
+- **Outcome:** `IsCanceled` is used only as a post-hoc profile column.
+
+**Search outcome:** 90 configurations in 493 s; 78 were rejected by the size floor, 12 qualified, and no metric was undefined.
+
+| Version | Population / sample | Configuration | Clusters (sizes) | Silhouette (own metric) | Silhouette (Euclidean) | Davies–Bouldin (Euclidean) | Fit time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline | 78,936 / 8,000 | Ward, Euclidean, k=3 | 7,419 / 45 / 536 (smallest 0.56%) | 0.447 | 0.447 | 0.766 | 3.85 s |
+| Optimized | same sample and preprocessing | average, cosine, k=4 | 581 / 2,666 / 1,544 / 3,209 (smallest 7.3%) | 0.517 | 0.300 | 1.252 | 3.84 s |
+
+**Common reference distances.** The native silhouettes (0.447 and 0.517) use different distances, so they cannot be compared with each other. The table scores both saved partitions under the same distances, on the same 8,000 rows and the same scaled inputs. No clustering was refitted.
+
+| Silhouette under | Baseline | Optimized | Better |
+| --- | --- | --- | --- |
+| Euclidean (baseline's native metric) | 0.447 | 0.300 | Baseline |
+| Manhattan (native to neither) | 0.474 | 0.360 | Baseline |
+| Cosine (optimized model's native metric) | 0.132 | 0.517 | Optimized |
+
+**Reading the comparison.** Neither partition is better under every distance. The optimized one wins under cosine only; the baseline wins under Euclidean and Manhattan, and on Davies–Bouldin. The native increase from 0.447 to 0.517 is therefore **not** an improvement on a common scale. What the optimized configuration adds is the 2% size floor, which the baseline breaks, and much better stability. The baseline's higher Euclidean and Manhattan scores go with a 92.7% cluster plus two small groups that lie far from it.
+
+**Stability (ARI against refits on 20 seeded resamples, seeds 43–62; 753–872 shared bookings per run):**
+
+| Version | Mean | Median | Std | Min | Max |
 | --- | --- | --- | --- | --- | --- |
-| Baseline | TODO | TODO | TODO | TODO | TODO |
-| Optimized | TODO | TODO | TODO | TODO | TODO |
+| Baseline | 0.197 | −0.002 | 0.321 | −0.046 | 1.000 |
+| Optimized | 0.968 | 1.000 | 0.067 | 0.782 | 1.000 |
 
-Add cluster profiles, a 2D plot, and a dendrogram where practical. Justify sampling and explain limits when comparing against algorithms run on different populations.
+The baseline reproduces its partition in only 2 of 20 resamples (ARI 1.0); 10 runs are at or below zero. The optimised configuration reproduces almost perfectly. Its weakest runs are 0.782, 0.804 and 0.876, and every run is listed in `task_5_agglomerative_stability.json`.
+
+**Cluster profiles** (original values; the cancellation rate is computed afterwards and played no role in fitting):
+
+| Version | Cluster | Share | What distinguishes it | Post-hoc cancel rate |
+| --- | --- | --- | --- | --- |
+| Baseline | 0 | 92.7% | No babies; one booking of 7,419 has children | 42.4% |
+| Baseline | 1 | 0.6% (45) | Every booking with babies | 28.9% |
+| Baseline | 2 | 6.7% (536) | Bookings with children and no babies (536 of the 537 in the sample); ADR mean 164 | 36.2% |
+| Optimized | 0 | 7.3% | Bookings with a child or baby (all but one in the sample); ADR mean 160 | 35.6% |
+| Optimized | 1 | 33.3% | Weekday-only stays (0 weekend nights), 2+ adults, median lead time 84.5 days | 47.3% |
+| Optimized | 2 | 19.3% | Single-adult bookings, median lead time 35 days, 8.4% repeat guests | 36.3% |
+| Optimized | 3 | 40.1% | Stays that include a weekend, 2+ adults, median lead time 84 days | 41.3% |
+
+**Why the baseline looks like this.** Children and babies are rare non-zero counts (babies in under 1% of bookings). After scaling, those few points sit far from everything else, so Euclidean Ward separates them first. Cosine distance on the standardised features compares the *pattern* of a booking (which inputs are above or below average) rather than its magnitude. The result is four composition segments: families, weekday-only stays, solo travellers and weekend stays. A higher silhouette does not prove these are commercially useful segments; they are descriptive groupings of this sample.
 
 ### 3. Interpretation and leakage checks
 
-TODO: Explain results, baseline-versus-tuned changes, errors/limitations, feature availability, preprocessing fit boundaries, and test-set history. For clustering, explain how outcome labels were excluded from optimization.
+**Duplicates and generalisation (`task_5_duplicate_audit.json`).**
+
+- **Exact duplicate source rows:** 25,885 rows repeat another row on all 31 columns.
+- **Shared inputs:** only 50,340 distinct 20-feature input vectors exist among 78,936 rows; 44.5% of rows share their inputs with another row. 1,993 input groups are different records that happen to have identical inputs.
+- **Cross-split overlap:**
+  - 4,785 validation rows (40.4%) have an identical input vector in training; 4,315 of them are exact copies of a training record.
+  - For 96.6% of these matches, the validation label equals the training majority label for those inputs.
+  - Matched validation rows cancel at 58.9%, versus 30.2% for unmatched rows.
+  - 4,833 test rows (40.8%) also match inputs in training (counted without reading test labels before the final test).
+- **Conflicting labels:** only 232 of 36,697 distinct training input vectors carry both outcomes.
+
+This is **not evidence of target leakage**: the inputs exclude outcome fields. It does make random-split scores optimistic for models that memorise.
+
+**Group-aware sensitivity experiment, separate from the official evaluation.**
+
+- **How:** the official development rows (train + validation, test untouched) were re-split so that identical input vectors never appear on both sides (`GroupShuffleSplit` on a stable hash of the 20 inputs).
+- **What was refitted:** both frozen configurations, with no re-tuning.
+- **Validation F1:** baseline 0.789 → **0.732**; tuned 0.787 → **0.772**.
+- **ROC-AUC:** baseline 0.823 → 0.775; tuned 0.900 → 0.879.
+
+The unpruned baseline gains the most from repeated inputs; the regularised tree generalises better to unseen input combinations. These are sensitivity results, not replacements for the team split.
+
+**Prediction point: the data does not support a real-time forecast, at booking creation or one day before arrival.** The model is a **retrospective classifier of completed booking records**. The reasons are in the dataset paper ([António et al., 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6297060/)) and in the recorded dates.
+
+- **What the paper documents:** input values refer to the day before arrival. They come from the bookings table, replaced by the change log's value where it had changed. `IsCanceled`, `ReservationStatus` and `ReservationStatusDate` come from the bookings table only. The paper names no intended prediction point, and it does not say which values a booking cancelled before that day receives.
+- **Booking creation:** not supported, because no value is documented as of creation.
+- **One day before arrival:** not supported either, because by then almost every cancellation had already happened.
+
+| Development rows (train + validation) | Count |
+| --- | --- |
+| Cancellations | 27,271 |
+| Recorded before the cutoff (arrival date minus one day) | 26,431 |
+| Recorded on the cutoff day | 383 |
+| Recorded on the arrival day, after the cutoff | 457 |
+| **Share already recorded by the cutoff** | **98.3%** (median 58 days before arrival) |
+| Bookings already made and still undecided at the cutoff | 37,735, of which 2.7% later cancelled or did not show up |
+
+On the 6,660 validation bookings that were still undecided at the cutoff, the frozen baseline reaches F1 0.118, precision 0.069 and ROC-AUC 0.631 (tuned: 0.115, 0.066 and 0.703). The headline scores therefore do not describe day-before performance. Dates have day precision only, so the order of events within the cutoff day is unknown.
+
+**Which inputs the snapshot supports:**
+
+| Inputs | Documented source | Assessment |
+| --- | --- | --- |
+| LeadTime, ArrivalDateMonth, weekend and week nights, Adults, Children, Babies, Meal, MarketSegment, DistributionChannel, ReservedRoomType, Agent, Company, CustomerType | Bookings table and change log (plus lookup tables for Meal, MarketSegment and DistributionChannel) | Documented as of the day before arrival. For bookings cancelled earlier, the paper does not say which values apply. |
+| IsRepeatedGuest, PreviousCancellations, PreviousBookingsNotCanceled | Bookings table, change log and customer profile notes; defined relative to the creation of the current booking | Documented, with the clearest timing |
+| `Country` | Bookings table, change log and nationality table | **Uncertain.** The paper warns that hotels commonly do not know the correct nationality until check-in. It does not say whether this field was corrected then. PRT is recorded for 23.3% of check-outs, but 60.7% of cancellations and 57.2% of no-shows. |
+| `TotalOfSpecialRequests` | Bookings table and change log; sum of all requests | **Uncertain.** The snapshot is documented, but not when each request was made. 53.2% of check-outs have one, against 19.9% of cancellations. |
+| `RequiredCarParkingSpaces` | Bookings table and change log | **Uncertain.** All 1,640 development bookings with a space checked out; none was cancelled or a no-show. This suggests recording at or near arrival, which is an inference the paper does not state. |
+
+**Country sensitivity (validation; training and validation rows only).** Model A is the frozen pipeline with `Country` set to unknown. Model B is an **exploratory** refit of the same configuration on the same training split without `Country`. It was not searched, not saved and not scored on the test split, and it does not replace the frozen model.
+
+| Configuration | Case | F1 | Recall | ROC-AUC | PR-AUC | 5-fold CV F1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Baseline | Frozen, as recorded | 0.789 | 0.786 | 0.823 | 0.720 | 0.788 ± 0.004 |
+| Baseline | A: frozen, Country unknown | 0.485 | 0.389 | 0.618 | 0.507 | not applicable |
+| Baseline | B: trained without Country | 0.761 | 0.755 | 0.806 | 0.701 | 0.765 ± 0.004 |
+| Tuned | Frozen, as recorded | 0.787 | 0.796 | 0.900 | 0.869 | 0.795 ± 0.005 |
+| Tuned | A: frozen, Country unknown | 0.521 | 0.415 | 0.617 | 0.626 | not applicable |
+| Tuned | B: trained without Country | 0.764 | 0.772 | 0.875 | 0.846 | 0.768 ± 0.006 |
+
+**A model that depends on `Country` is not usable for live booking-creation predictions.** The dataset does not establish the value of `Country` at booking creation, and filling it in does not solve the prediction-point problem above. Training with `Country` adds 0.02 to 0.03 F1. The much larger loss in A comes from using a tree that was built around `Country` without giving it one. For the application, this means the frozen model should not be used when `Country` is unknown. If the team cannot rely on that field, a model trained without it is the safer option, but that would be a new model needing its own selection and evaluation. With special requests unknown, the frozen baseline's F1 is 0.745; with parking unknown, 0.785; with all three unknown, 0.484.
+
+**Test-set history.**
+
+- **Phase 1:** the Decision Tree test split was never scored.
+- **Phase 2:** it was scored exactly once, after the freeze, through the hash-checked ledger. A repeated command returns the saved ledger.
+- **Before the team pipeline:** an earlier standalone experiment by the same author scored its own test split, on a de-duplicated population with a different split and features. It informed no Phase 2 choice, and none of its numbers are used here.
+
+**Fitting boundaries.**
+
+- **Decision Tree:** every learned step sits inside the scikit-learn pipeline, which is refitted per fold.
+- **Clustering:** preprocessing is fitted on the sample, which is a descriptive, transductive analysis. The configuration was selected without any label.
+
+**Limitations.**
+
+- **Not a future-cancellation predictor:** 98.3% of cancellations were already recorded by the day before arrival, and precision on the bookings still undecided then is 7%.
+- **Depends on `Country`:** validation F1 falls from 0.789 to 0.485 when it is unknown, and its availability at booking creation is not established.
+- **Selected model:** the frozen baseline outputs near-binary probabilities (an unpruned tree), so its PR-AUC and ROC-AUC are low. The tuned pipeline is saved and available for ranking-based uses.
+- **Threshold:** not tuned (0.5).
+- **Earlier exploration:** a Phase 1 trial search (5 November) had already been run on the same 8,000 rows with five inputs including ADR. The Phase 2 rules were fixed before the Phase 2 runs, but not without knowledge of that trial.
+- **Clustering sample:** results describe 8,000 sampled bookings (10%).
+- **Not a ranking:** DBSCAN and K-Means use the same inputs but the full population, other preprocessing and their own metric sampling, so their scores should not rank the algorithms.
+- **No unseen-booking prediction:** `AgglomerativeClustering` cannot assign new bookings.
 
 ### Pictures, figures, and attachments
 
-Add your plots, confusion matrices, cluster visualizations, application screenshots, or other relevant evidence here. Repeat the example for as many figures as needed. Put files in `reports/phase2/assets/` and use filenames starting with `task_5_`.
+![Decision Tree baseline vs tuned on validation](assets/task_5_decision_tree_comparison.png)
 
-```markdown
-![Describe the picture](assets/task_5_your_figure.png)
+Figure 5.1. Validation metrics for the baseline and tuned Decision Tree. F1 is effectively tied; the tuned tree ranks bookings much better (ROC-AUC, PR-AUC).
 
-Figure TODO. Caption explaining what this figure shows and why it matters.
+![Decision Tree ROC and precision-recall curves](assets/task_5_decision_tree_roc_pr.png)
 
-[Supporting results or attachment](assets/task_5_your_attachment.csv)
-```
+Figure 5.2. Validation ROC and precision-recall curves. The baseline's near-binary probabilities give a two-segment curve; the tuned tree produces graded scores.
 
-Replace the example filenames with real files and move the Markdown outside this code block to display the pictures. Attachments linked here remain separate files; they are not embedded in the PDF.
+![Decision Tree validation confusion matrices](assets/task_5_decision_tree_confusion_matrices.png)
+
+Figure 5.3. Validation confusion matrices at threshold 0.5.
+
+![Decision Tree final test confusion matrices](assets/task_5_decision_tree_test_confusion_matrices.png)
+
+Figure 5.4. Final test confusion matrices, computed once after the selection was frozen.
+
+![Decision Tree randomized search](assets/task_5_decision_tree_search.png)
+
+Figure 5.5. Mean 5-fold CV F1 of each of the 50 sampled configurations by max_depth and class weight. Shallow trees underfit; the best scores sit at depth 12–15 or unlimited.
+
+![Decision Tree feature importance](assets/task_5_decision_tree_feature_importance.png)
+
+Figure 5.6. Tuned-tree impurity importance summed over one-hot columns. It shows association with the model's splits, not causation.
+
+![Agglomerative baseline vs optimized metrics](assets/task_5_agglomerative_metrics_comparison.png)
+
+Figure 5.7. Silhouette under each model's own metric, and Euclidean Davies–Bouldin. The two silhouette bars use different distances and must not be compared with each other; see the common reference-distance table.
+
+![Agglomerative silhouette search](assets/task_5_agglomerative_search_silhouette.png)
+
+Figure 5.8. Silhouette (own metric) across the 90 configurations. The high k=2 scores belong to splits that isolate tiny groups and were rejected by the 2% size floor.
+
+![Agglomerative cluster sizes](assets/task_5_agglomerative_cluster_sizes.png)
+
+Figure 5.9. Cluster sizes: the baseline's 45- and 536-booking groups versus four optimised segments of 581 to 3,209 bookings.
+
+![Agglomerative PCA view](assets/task_5_agglomerative_pca_2d.png)
+
+Figure 5.10. The sample projected on two principal components (41% of the variance), for visualisation only. Clustering used all six scaled inputs.
+
+![Agglomerative dendrogram](assets/task_5_agglomerative_dendrogram.png)
+
+Figure 5.11. Dendrogram of the optimised configuration (last 30 merges), with the cut that gives four clusters.
+
+Supporting result files:
+
+- [Decision Tree metadata](../../outputs/task5/tables/task_5_decision_tree_metadata.json)
+- [Search results](../../outputs/task5/tables/task_5_decision_tree_search.csv)
+- [Final-test ledger](../../outputs/task5/tables/task_5_decision_tree_final_test.json)
+- [Group sensitivity](../../outputs/task5/tables/task_5_decision_tree_group_sensitivity.csv)
+- [Prediction cutoff audit](../../outputs/task5/tables/task_5_prediction_cutoff.json)
+- [Country sensitivity](../../outputs/task5/tables/task_5_country_sensitivity.csv)
+- [Agglomerative reference distances](../../outputs/task5/tables/task_5_agglomerative_reference_distances.csv)
+- [Agglomerative cluster labels](../../outputs/task5/tables/task_5_agglomerative_cluster_labels.csv)
+- [Agglomerative profiles](../../outputs/task5/tables/task_5_agglomerative_cluster_profiles.csv)
+- [Agglomerative stability](../../outputs/task5/tables/task_5_agglomerative_stability.json)
 
 ### 4. Reproduce and integrate
 
 ```bash
-# Replace with the exact commands that work from the repository root.
-# TODO: training / tuning / evaluation / inference or clustering commands
+# Python 3.12: install the tested versions
+python -m pip install -r requirements.txt -c constraints-py312.txt
+# Fresh clone: restore the fitted files from the frozen settings, then check
+python -m src.classification.decision_tree_phase2 --rebuild-artifacts
+python -m pytest -q
 ```
 
-- Code files: TODO
-- Result tables and figures: TODO (use relative links to actual files)
-- Saved artifacts and regeneration command, where applicable: TODO
-- Application inputs, outputs, and integration notes: TODO
+How the saved results were produced. Every command except the Agglomerative one refuses to overwrite them:
+
+```bash
+python -m src.classification.decision_tree_phase2               # baseline, CV, search, validation, freeze
+python -m src.classification.decision_tree_phase2 --final-test  # once, after the freeze (repeat = saved ledger)
+python -m src.clustering.agglomerative_phase2                   # 90 configurations, 20-run stability (rewrites its files)
+python -m src.evaluation.task5_qc                               # reference distances, unknown inputs (no fitting)
+python -m src.evaluation.task5_timing                           # prediction cutoff, Country sensitivity
+```
+
+- **Code:** `src/classification/decision_tree_phase2.py`, `src/clustering/agglomerative_phase2.py`, `src/inference/task5.py`, `src/utils/task5.py`, `configs/phase2_task5.yaml`.
+- **Results:** `outputs/task5/tables/` (metrics, CV folds, search, feature importance, freeze and final-test ledger, duplicate audit, sensitivity, clustering results, labels, profiles, stability) and `outputs/task5/figures/`.
+- **Saved artifacts:** `artifacts/task5/task_5_decision_tree_{baseline,tuned}.joblib` and `task_5_agglomerative_preprocessor.joblib`. They are not in Git. On a fresh clone, `--rebuild-artifacts` restores all three. It refits the frozen configurations and saves them only if the recorded validation metrics, the sampled rows and the cluster labels are reproduced. It never searches, selects, scores the test split or writes a result table. On a fresh clone with the pinned Python 3.12 environment, the rebuilt trees, their predictions on all 11,841 validation rows and all 8,000 cluster labels were identical to the originals.
+- **Dependencies:** the results were produced on Python 3.14.0 with scikit-learn 1.9.1, and reproduced on Python 3.12.15 with the same library versions. `requirements.txt` alone can install a newer release, and pipelines saved with 1.9.1 do not load in 1.10.0. `constraints-py312.txt` pins every tested version.
+- **Application interfaces** ([TASK5_HANDOVER.md](TASK5_HANDOVER.md)):
+  - `predict_cancellation(records, variant=None)` returns `IsCanceled_pred` and `P_canceled` from the frozen pipeline, as a retrospective classification of the given record. It validates the 20 raw inputs, imputes missing values and accepts unseen categories, and raises a clear error if an artifact is missing.
+  - `load_agglomerative_results()` returns the saved labels with `source_row`, profiles, metrics, stability and figure paths, with `predict_supported: false`. There is no predict for unseen bookings.
 
 ### 5. Contribution
 
-TODO: Summarize your own implementation and checks; link relevant commits/PRs. Note collaborators where work overlaps.
+- **Seifallah Magdy:** the Task 5 protocol, the Decision Tree tuning, freeze and final test, the duplicate audit and group-aware sensitivity experiment, the Agglomerative Phase 2 search and stability analysis, the application interfaces, the tests and this section.
+- **Built on:** the merged Phase 1 Task 5 work (PR #4), the team's shared loading and preprocessing (`booking.py`), and the evaluation split from the XGBoost runner (Rodina). The clustering inputs follow the DBSCAN baseline (Mohamed Tamer) and the Task 1 K-Means proposal (Menna Hatem).
 
 
 # Task 6: PCA + Application
