@@ -1,0 +1,37 @@
+{
+  "params": {
+    "n_clusters": 4,
+    "linkage": "average",
+    "metric": "cosine"
+  },
+  "n_clusters_found": 4,
+  "sizes": {
+    "0": 581,
+    "1": 2666,
+    "2": 1544,
+    "3": 3209
+  },
+  "min_cluster_fraction": 0.072625,
+  "silhouette": 0.30005245860557966,
+  "silhouette_cosine": 0.5169421312507806,
+  "davies_bouldin": 1.252211001580956,
+  "note": null,
+  "fit_seconds": 3.836332399980165,
+  "search_seconds": 493.06100390001666,
+  "configs_evaluated": 90,
+  "configs_meeting_size_floor": 12,
+  "selection": "max silhouette under the candidate's own metric; Davies-Bouldin (Euclidean) tie-break; every cluster >= 2% of the sample",
+  "fractions": {
+    "0": 0.072625,
+    "1": 0.33325,
+    "2": 0.193,
+    "3": 0.401125
+  },
+  "stability_summary": {
+    "mean": 0.9680866114872575,
+    "median": 1.0,
+    "min": 0.7821529300700399,
+    "max": 1.0,
+    "std": 0.06686607946778672
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "rows": "development rows only (train + validation); test rows not read",
+  "development_rows": 67095,
+  "features": {
+    "Country": {
+      "group": "PRT",
+      "rows_in_group": 26093,
+      "cancel_rate_in_group": 0.6507875675468516,
+      "cancel_rate_outside": 0.26976732842300377,
+      "share_in_group_by_final_status": {
+        "Canceled": 0.6065050786549815,
+        "Check-Out": 0.233323944383274,
+        "No-Show": 0.5719844357976653
+      }
+    },
+    "TotalOfSpecialRequests": {
+      "group": "at least 1 request",
+      "rows_in_group": 26465,
+      "cancel_rate_in_group": 0.21564330247496694,
+      "cancel_rate_outside": 0.5497169579128722,
+      "share_in_group_by_final_status": {
+        "Canceled": 0.19889259653111363,
+        "Check-Out": 0.5315340690856016,
+        "No-Show": 0.3670557717250324
+      }
+    },
+    "RequiredCarParkingSpaces": {
+      "group": "at least 1 space",
+      "rows_in_group": 1640,
+      "cancel_rate_in_group": 0.0,
+      "cancel_rate_outside": 0.4284164693300741,
+      "share_in_group_by_final_status": {
+        "Canceled": 0.0,
+        "Check-Out": 0.0419942129925998,
+        "No-Show": 0.0
+      }
+    }
+  },
+  "masking_note": "Frozen pipelines, no refit. Unknown Country becomes Other; unknown counts become the training median. This measures reliance on the recorded values; it does not estimate a model trained without them."
+}

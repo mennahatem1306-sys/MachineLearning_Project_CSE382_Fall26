@@ -1,0 +1,36 @@
+{
+  "selected_before_test": "baseline",
+  "frozen_at_utc": "2026-12-12T09:13:30+00:00",
+  "tested_at_utc": "2026-12-12T09:21:10+00:00",
+  "test_rows": 11841,
+  "threshold": 0.5,
+  "metrics": {
+    "baseline": {
+      "accuracy": 0.8263660163837514,
+      "balanced_accuracy": 0.8216468600737388,
+      "precision": 0.7919273461150353,
+      "recall": 0.7928874520105071,
+      "f1": 0.7924071082390953,
+      "roc_auc": 0.8257656711340173,
+      "pr_auc": 0.7214844750593093,
+      "TN": 5861,
+      "FP": 1031,
+      "FN": 1025,
+      "TP": 3924
+    },
+    "tuned": {
+      "accuracy": 0.8207077104974242,
+      "balanced_accuracy": 0.8182102834870408,
+      "precision": 0.775868801249512,
+      "recall": 0.8029905031319459,
+      "f1": 0.7891967034058187,
+      "roc_auc": 0.9001371300087356,
+      "pr_auc": 0.8682216111859999,
+      "TN": 5744,
+      "FP": 1148,
+      "FN": 975,
+      "TP": 3974
+    }
+  },
+  "note": "Scored once after the freeze; no setting was changed using these scores."
+}

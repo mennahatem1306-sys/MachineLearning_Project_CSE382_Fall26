@@ -1,0 +1,57 @@
+{
+  "rows": 67095,
+  "cutoff": "arrival date minus one day",
+  "missing_status_dates": 0,
+  "cancellations": {
+    "total": 27271,
+    "before_cutoff": 26431,
+    "on_cutoff_day": 383,
+    "on_arrival_day": 457,
+    "after_arrival": 0,
+    "share_recorded_by_cutoff": 0.9832422720105607,
+    "median_days_before_arrival": 58.0,
+    "dated_before_booking_creation": 0
+  },
+  "no_shows": {
+    "total": 771,
+    "recorded_on_arrival_day": 771
+  },
+  "created_on_arrival_day": 2546,
+  "undecided_at_cutoff": {
+    "rows": 37735,
+    "canceled": 296,
+    "no_show": 708,
+    "positive_rate": 0.02660659864846959
+  },
+  "scope": "development rows only (train + validation); test rows not read",
+  "frozen_pipelines_on_undecided_validation_rows": {
+    "baseline": {
+      "rows": 6660,
+      "accuracy": 0.8331831831831832,
+      "balanced_accuracy": 0.6217699582448902,
+      "precision": 0.06896551724137931,
+      "recall": 0.3978494623655914,
+      "f1": 0.11755361397934869,
+      "roc_auc": 0.6306117771333474,
+      "pr_auc": 0.04336705533046061,
+      "TN": 5475,
+      "FP": 999,
+      "FN": 112,
+      "TP": 74
+    },
+    "tuned": {
+      "rows": 6660,
+      "accuracy": 0.8172672672672673,
+      "balanced_accuracy": 0.6266380659112878,
+      "precision": 0.06644238856181665,
+      "recall": 0.42473118279569894,
+      "f1": 0.1149090909090909,
+      "roc_auc": 0.7030599652539024,
+      "pr_auc": 0.07090904707583079,
+      "TN": 5364,
+      "FP": 1110,
+      "FN": 107,
+      "TP": 79
+    }
+  }
+}

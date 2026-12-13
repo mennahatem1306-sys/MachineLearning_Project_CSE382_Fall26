@@ -1,0 +1,17 @@
+{
+  "selected": "baseline",
+  "rule": "higher validation f1 (a tie keeps the baseline)",
+  "threshold": 0.5,
+  "frozen_at_utc": "2026-12-12T09:13:30+00:00",
+  "validation": {
+    "baseline": 0.7893295466071609,
+    "tuned": 0.7865056392853578
+  },
+  "pipeline_sha256": {
+    "baseline": "c422cd2f713ef9da5c891321db2e50b51ddce7cae928d06bf64b63dbe752294b",
+    "tuned": "7cc32c2846b53edc3582902daa47b2804c41b1a345a06b024f86adb54ff4626a"
+  },
+  "split_sha256": "50ee2b08bcba1da7d13331f5e79a777e3d77bacc930cb09a38c49cf25686a491",
+  "data_sha256": "6796f5b9b2b9e7281662b29730fc2880f8e614107d0d14d09be2ede1a6e605a4",
+  "test_evaluated": false
+}
