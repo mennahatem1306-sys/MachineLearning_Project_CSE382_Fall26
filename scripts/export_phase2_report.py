@@ -96,6 +96,7 @@ def image_flow(token, source_dir, cover=False):
     picture.drawHeight = picture.imageHeight * scale
     picture.hAlign = "CENTER"
     picture.spaceAfter = 10
+    picture.keepWithNext = not cover  # a caption follows the image: keep both on one page
     return picture
 
 

@@ -6,11 +6,19 @@ Each person fills in their own task section in that combined report. Change head
 
 ## Export directly to PDF
 
-From the repository root, install the optional report dependencies once:
+First set up the Python 3.12 environment from the [main README](../../README.md#setup). Then, with it activated, install the optional report packages once from the repository root:
 
 ```bash
-python -m pip install -r requirements-report.txt
+python -m pip install -r requirements-report.txt -c constraints-py312.txt
 ```
+
+This adds three packages that only the PDF export uses. The models and tests do not need them, and the versions of the other packages do not change.
+
+| Package | Tested version | Why it is needed |
+| --- | --- | --- |
+| `reportlab` | 4.5.1 | Writes the PDF |
+| `markdown-it-py` | 4.3.0 | Reads the Markdown report |
+| `mdurl` | 0.1.2 | Installed automatically, because `markdown-it-py` needs it |
 
 After editing the report, generate the PDF:
 
@@ -21,6 +29,8 @@ python scripts/export_phase2_report.py
 Open `output/pdf/Phase_2_Report.pdf`. Run the same export command whenever the Markdown or images change. The exporter applies the college cover/logo, team table, A4 pages, blue headings, wrapped tables, inline images, and page numbers. No manual copying into Word is needed.
 
 Complete shared sections and remove TODOs/example instructions before submission. The current output is a template preview, not a completed report. Keep the cover page-break marker. Insert actual image Markdown outside fenced examples; missing image files stop export with an error. Linked supporting files stay separate from the PDF.
+
+Put each caption in the paragraph directly below its image. Since 13 December 2026 the exporter keeps an image and the paragraph after it on the same page.
 
 Supported content: headings, paragraphs, lists, tables, local PNG/JPG images, captions, code blocks, and links. Raw HTML styling is ignored except for the cover separator; use Markdown for report content.
 

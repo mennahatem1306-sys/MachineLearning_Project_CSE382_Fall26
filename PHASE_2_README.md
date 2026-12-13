@@ -109,10 +109,10 @@ Source: [project specification](CSE382_Project_Description_Milestones.pdf). The 
 
 Everyone edits their own section in [FINAL_REPORT.md](reports/phase2/FINAL_REPORT.md). Add all six names on the cover page. Put pictures in `reports/phase2/assets/` and insert their Markdown image links outside code blocks so they appear in the PDF.
 
-From the repository root, install the export dependencies once:
+In the Python 3.12 environment from the [main README](README.md#setup), install the three optional export packages once from the repository root:
 
 ```bash
-python -m pip install -r requirements-report.txt
+python -m pip install -r requirements-report.txt -c constraints-py312.txt
 ```
 
 Generate or refresh the PDF after editing:
