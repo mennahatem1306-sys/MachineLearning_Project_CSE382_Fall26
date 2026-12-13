@@ -26,13 +26,31 @@ An end-to-end machine learning system on the **City Hotel (H2)** booking dataset
 
 **New to Git/GitHub? Follow the step-by-step guide in [CONTRIBUTING.md](CONTRIBUTING.md).**
 
-```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+Use **Python 3.12**. The pinned versions below do not install on Python 3.11.
+
+Windows PowerShell:
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt -c constraints-py312.txt
 ```
 
-Python 3.11–3.12 is recommended, since some ML libraries may not ship wheels for the newest Python releases yet.
+macOS/Linux:
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt -c constraints-py312.txt
+```
+
+If PowerShell blocks the activation, write `.venv\Scripts\python` instead of `python` in every command.
+
+`requirements.txt` gives only minimum versions, so on its own it installs the newest releases.
+`constraints-py312.txt` fixes the exact tested versions, including scikit-learn 1.9.1. The saved Task 5
+models do not load in scikit-learn 1.10.0.
+
+The PDF report export needs a few optional packages; see [how to install them](reports/phase2/README.md#export-directly-to-pdf).
 
 ## Project structure
 

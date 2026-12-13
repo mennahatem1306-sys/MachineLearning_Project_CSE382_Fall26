@@ -24,7 +24,7 @@ Do this once, on your own laptop.
 1. **Git:** download from https://git-scm.com/downloads and install it. The default options are fine; just keep clicking *Next*.
 2. **Python 3.12:** download from https://www.python.org/downloads/release/python-3120/ (scroll to *Files* and pick the Windows installer).
    During install, **tick "Add Python to PATH"**.
-   ⚠️ Use 3.12, not the newest Python. Some of our libraries don't work on the newest version yet.
+   ⚠️ Use 3.12, not an older or newer version. Our library versions are pinned for 3.12, and they don't install on 3.11.
 3. **A code editor:** [VS Code](https://code.visualstudio.com/) is recommended.
 
 ### Step 2: Accept the GitHub invite
@@ -88,8 +88,10 @@ You should now see `(.venv)` at the start of your terminal line. That means it's
 
 Install the libraries (takes a few minutes):
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt -c constraints-py312.txt
 ```
+
+The `constraints-py312.txt` part gives everyone the same tested library versions. Don't leave it out: the saved Task 5 models don't load in newer scikit-learn versions.
 
 If it finishes without a red `ERROR`, your setup is done. 🎉
 
