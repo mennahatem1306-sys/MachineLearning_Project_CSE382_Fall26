@@ -1,0 +1,31 @@
+{
+  "params": {
+    "n_clusters": 3,
+    "linkage": "ward",
+    "metric": "euclidean"
+  },
+  "n_clusters_found": 3,
+  "sizes": {
+    "0": 7419,
+    "1": 45,
+    "2": 536
+  },
+  "min_cluster_fraction": 0.005625,
+  "silhouette": 0.4471101131416516,
+  "silhouette_euclidean": 0.4471101131416516,
+  "davies_bouldin": 0.7656527751549435,
+  "note": null,
+  "fit_seconds": 3.849856699933298,
+  "fractions": {
+    "0": 0.927375,
+    "1": 0.005625,
+    "2": 0.067
+  },
+  "stability_summary": {
+    "mean": 0.19703406559139142,
+    "median": -0.0015459899682339108,
+    "min": -0.045790884682062584,
+    "max": 1.0,
+    "std": 0.3210160131776478
+  }
+}

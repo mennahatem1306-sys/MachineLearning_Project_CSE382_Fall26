@@ -1,0 +1,253 @@
+{
+  "protocol": "Provisional Task 5 protocol (reports/phase2/task5_experimental_protocol.md); not a team approval",
+  "target": "IsCanceled",
+  "positive_class": 1,
+  "seed": 42,
+  "split_config": {
+    "train_size": 0.7,
+    "val_size": 0.15,
+    "test_size": 0.15,
+    "cv_folds": 5
+  },
+  "split_sizes": {
+    "train": 55254,
+    "validation": 11841,
+    "test": 11841
+  },
+  "split_sha256": "50ee2b08bcba1da7d13331f5e79a777e3d77bacc930cb09a38c49cf25686a491",
+  "matches_committed_xgb_classification_split": true,
+  "cv": "5-fold StratifiedKFold on the training split only (shuffle, seed 42)",
+  "data_audit": {
+    "source_rows": 79330,
+    "source_columns": 31,
+    "removed_undefined_MarketSegment": 2,
+    "removed_undefined_DistributionChannel": 2,
+    "removed_no_adult": 390,
+    "retained_rows": 78936,
+    "exact_duplicate_rows_retained": 25885
+  },
+  "raw_features": [
+    "LeadTime",
+    "ArrivalDateMonth",
+    "StaysInWeekendNights",
+    "StaysInWeekNights",
+    "Adults",
+    "Children",
+    "Babies",
+    "Meal",
+    "Country",
+    "MarketSegment",
+    "DistributionChannel",
+    "IsRepeatedGuest",
+    "PreviousCancellations",
+    "PreviousBookingsNotCanceled",
+    "ReservedRoomType",
+    "Agent",
+    "Company",
+    "CustomerType",
+    "RequiredCarParkingSpaces",
+    "TotalOfSpecialRequests"
+  ],
+  "dropped_columns": {
+    "ReservationStatus": "Final outcome, unavailable when the booking is created.",
+    "ReservationStatusDate": "Future date on which the final status was recorded.",
+    "AssignedRoomType": "Ultimately assigned room can differ after booking.",
+    "BookingChanges": "Counts amendments after booking creation.",
+    "DaysInWaitingList": "Realized waiting duration is unknown at booking creation.",
+    "DepositType": "Computed from payments before arrival/cancellation, not just an initial deposit policy.",
+    "ArrivalDateYear": "Omitted by the notebook's feature selection; not itself a leakage claim.",
+    "ArrivalDateWeekNumber": "Omitted by the notebook's feature selection; not itself a leakage claim.",
+    "ArrivalDateDayOfMonth": "Omitted by the notebook's feature selection; not itself a leakage claim.",
+    "ADR": "Calculated from lodging transactions/staying nights; not established as an initial quoted price."
+  },
+  "encoded_feature_count": 61,
+  "baseline": {
+    "model_parameters": {
+      "ccp_alpha": 0.0,
+      "class_weight": null,
+      "criterion": "gini",
+      "max_depth": null,
+      "max_features": null,
+      "max_leaf_nodes": null,
+      "min_impurity_decrease": 0.0,
+      "min_samples_leaf": 1,
+      "min_samples_split": 2,
+      "min_weight_fraction_leaf": 0.0,
+      "monotonic_cst": null,
+      "random_state": 42,
+      "splitter": "best"
+    },
+    "cv": {
+      "accuracy": {
+        "mean": 0.8217686014369413,
+        "std": 0.003072722242173764
+      },
+      "balanced_accuracy": {
+        "mean": 0.8173665859222842,
+        "std": 0.0031023009182113304
+      },
+      "precision": {
+        "mean": 0.7846507396434801,
+        "std": 0.0046960123217195445
+      },
+      "recall": {
+        "mean": 0.790543043866396,
+        "std": 0.004999835205813702
+      },
+      "f1": {
+        "mean": 0.7875751170911728,
+        "std": 0.003586207064995998
+      },
+      "roc_auc": {
+        "mean": 0.8213463842556481,
+        "std": 0.002854501854764136
+      },
+      "pr_auc": {
+        "mean": 0.7143051217785726,
+        "std": 0.0034188726275513814
+      }
+    },
+    "validation": {
+      "accuracy": 0.8245925175238578,
+      "balanced_accuracy": 0.8191834277828863,
+      "precision": 0.7924643584521385,
+      "recall": 0.7862194382703577,
+      "f1": 0.7893295466071609,
+      "roc_auc": 0.8234276181180368,
+      "pr_auc": 0.7195206259892094,
+      "TN": 5873,
+      "FP": 1019,
+      "FN": 1058,
+      "TP": 3891
+    },
+    "cv_seconds": 6.051638699951582,
+    "fit_seconds": 0.866673200041987,
+    "tree": {
+      "depth": 50,
+      "leaves": 9153
+    }
+  },
+  "tuned": {
+    "search": "RandomizedSearchCV",
+    "n_iter": 50,
+    "scoring": "f1",
+    "search_space": {
+      "criterion": [
+        "gini",
+        "entropy"
+      ],
+      "max_depth": [
+        4,
+        6,
+        8,
+        10,
+        12,
+        15,
+        20,
+        25,
+        null
+      ],
+      "min_samples_split": [
+        2,
+        10,
+        20,
+        50,
+        100
+      ],
+      "min_samples_leaf": [
+        1,
+        5,
+        10,
+        20,
+        50,
+        100
+      ],
+      "max_features": [
+        null,
+        "sqrt",
+        0.5
+      ],
+      "class_weight": [
+        null,
+        "balanced"
+      ],
+      "ccp_alpha": [
+        0.0,
+        1e-05,
+        0.0001,
+        0.001
+      ]
+    },
+    "best_params": {
+      "min_samples_split": 10,
+      "min_samples_leaf": 1,
+      "max_features": null,
+      "max_depth": 15,
+      "criterion": "gini",
+      "class_weight": "balanced",
+      "ccp_alpha": 1e-05
+    },
+    "cv": {
+      "accuracy": {
+        "mean": 0.8247548711834192,
+        "std": 0.004234192980185059
+      },
+      "balanced_accuracy": {
+        "mean": 0.8227644312130493,
+        "std": 0.004636255094216469
+      },
+      "precision": {
+        "mean": 0.7790203902199573,
+        "std": 0.004056267648312598
+      },
+      "recall": {
+        "mean": 0.8106356791121387,
+        "std": 0.007439035529559414
+      },
+      "f1": {
+        "mean": 0.7945076844004513,
+        "std": 0.005373782804267641
+      },
+      "roc_auc": {
+        "mean": 0.9001147801785254,
+        "std": 0.002963450040879013
+      },
+      "pr_auc": {
+        "mean": 0.866448696901425,
+        "std": 0.004815020897257656
+      }
+    },
+    "validation": {
+      "accuracy": 0.8193564732708386,
+      "balanced_accuracy": 0.8160811079745851,
+      "precision": 0.777120315581854,
+      "recall": 0.7961204283693676,
+      "f1": 0.7865056392853578,
+      "roc_auc": 0.89981180062171,
+      "pr_auc": 0.8690902426288764,
+      "TN": 5762,
+      "FP": 1130,
+      "FN": 1009,
+      "TP": 3940
+    },
+    "search_seconds": 32.02529749996029,
+    "refit_seconds": 0.7270035743713379,
+    "tree": {
+      "depth": 15,
+      "leaves": 1202
+    }
+  },
+  "selected": "baseline",
+  "threshold": 0.5,
+  "test_evaluated": false,
+  "artifacts": {
+    "baseline": "artifacts/task5/task_5_decision_tree_baseline.joblib",
+    "tuned": "artifacts/task5/task_5_decision_tree_tuned.joblib"
+  },
+  "versions": {
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "scikit-learn": "1.9.1",
+    "joblib": "1.6.0"
+  }
+}

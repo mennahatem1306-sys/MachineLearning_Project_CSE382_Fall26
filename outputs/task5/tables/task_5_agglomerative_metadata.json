@@ -1,0 +1,55 @@
+{
+  "protocol": "Provisional Task 5 protocol (reports/phase2/task5_experimental_protocol.md); not a team approval",
+  "algorithm": "AgglomerativeClustering",
+  "features": [
+    "LeadTime",
+    "StaysInWeekendNights",
+    "StaysInWeekNights",
+    "Adults",
+    "Children",
+    "Babies"
+  ],
+  "preprocessing": "median impute -> log1p(clip at 0) -> StandardScaler, fitted on the sample",
+  "population": {
+    "source": "src.preprocessing.booking.load_h2 (team eligibility; duplicates retained)",
+    "eligible_rows": 78936,
+    "data_audit": {
+      "source_rows": 79330,
+      "source_columns": 31,
+      "removed_undefined_MarketSegment": 2,
+      "removed_undefined_DistributionChannel": 2,
+      "removed_no_adult": 390,
+      "retained_rows": 78936,
+      "exact_duplicate_rows_retained": 25885
+    }
+  },
+  "sample": {
+    "size": 8000,
+    "seed": 42,
+    "method": "simple random, no replacement",
+    "fingerprint": "93aedda6576ba581",
+    "row_id": "source_row (load_h2 / H2.csv row index)"
+  },
+  "configurations": {
+    "baseline": {
+      "n_clusters": 3,
+      "linkage": "ward",
+      "metric": "euclidean"
+    },
+    "optimized": {
+      "n_clusters": 4,
+      "linkage": "average",
+      "metric": "cosine"
+    }
+  },
+  "metric_notes": {
+    "silhouette_fit_metric": "selection score; uses the candidate's own distance metric",
+    "silhouette_euclidean": "reported for comparability",
+    "davies_bouldin": "Euclidean by definition; tie-break only"
+  },
+  "stability": "20 resamples (seeds 43-62); reported only, not a selection filter",
+  "outcome_use": "IsCanceled appears only as a post-hoc profile column, after fitting and selection",
+  "predict_supported": false,
+  "predict_note": "AgglomerativeClustering cannot assign unseen bookings; the saved labels are historical assignments of this sample.",
+  "test_split_used": false
+}

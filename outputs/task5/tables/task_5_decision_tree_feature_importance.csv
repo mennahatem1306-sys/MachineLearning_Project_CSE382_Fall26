@@ -1,0 +1,20 @@
+input_column,importance,derived_from
+Country,0.25421149335754323,raw input
+LeadTime,0.2371587743545629,raw input
+MarketSegment,0.13099712689576834,raw input
+TotalOfSpecialRequests,0.11879858535386667,raw input
+ArrivalDateMonth,0.05597922882301174,raw input
+CustomerType,0.05513849653833979,raw input
+PreviousCancellations,0.03958083946407656,raw input
+TotalNights,0.028872853465136652,StaysInWeekendNights + StaysInWeekNights
+RequiredCarParkingSpaces,0.017027981944849845,raw input
+Meal,0.01486451232334143,raw input
+ReservedRoomType,0.010204233148152077,raw input
+DistributionChannel,0.00771857804125355,raw input
+Adults,0.0073701072399473475,raw input
+hasAgent,0.005895116457838041,Agent
+PreviousBookingsNotCanceled,0.005789642107682173,raw input
+TotalGuests,0.005373195960378552,Adults + Children + Babies
+IsRepeatedGuest,0.0025640589758783383,raw input
+IsFamily,0.0014283688115261787,"Adults, Children, Babies"
+hasCompany,0.0010268067368466977,Company

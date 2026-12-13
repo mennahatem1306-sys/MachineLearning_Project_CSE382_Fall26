@@ -30,6 +30,15 @@ Results from my earlier standalone version are **not** reused (see section 9).
 - **Decision Tree (Task B):** predict whether a booking is eventually cancelled (`IsCanceled`; positive class 1 =
   cancelled). It follows the team's intended prediction point, booking creation, and the team's caveat that the source
   attributes are generally pre-arrival snapshots.
+
+  > **Correction, 13 December 2026 (text only; no Phase 1 result changed).** A Phase 2 audit does not support
+  > booking creation as the prediction point, for this report or for section 9. Read the Decision Tree as a
+  > **retrospective classification experiment**, not a predictor of future cancellations: 98.3% of cancellations were
+  > already recorded by the day before arrival, precision on the bookings still undecided then is 7%, and the model
+  > depends on `Country`, whose value at booking creation is not established. The dataset paper's check-in remark
+  > (section 8) is about hotels in general, not about this field. See the Task 5 section of
+  > [the Phase 2 report](phase2/FINAL_REPORT.md).
+
 - **Agglomerative (Task C):** describe booking segments without any outcome. Clusters come from booking attributes
   only. `IsCanceled` is never an input and never a selection criterion.
 

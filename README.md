@@ -26,13 +26,31 @@ An end-to-end machine learning system on the **City Hotel (H2)** booking dataset
 
 **New to Git/GitHub? Follow the step-by-step guide in [CONTRIBUTING.md](CONTRIBUTING.md).**
 
-```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+Use **Python 3.12**. The pinned versions below do not install on Python 3.11.
+
+Windows PowerShell:
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt -c constraints-py312.txt
 ```
 
-Python 3.11–3.12 is recommended, since some ML libraries may not ship wheels for the newest Python releases yet.
+macOS/Linux:
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt -c constraints-py312.txt
+```
+
+If PowerShell blocks the activation, write `.venv\Scripts\python` instead of `python` in every command.
+
+`requirements.txt` gives only minimum versions, so on its own it installs the newest releases.
+`constraints-py312.txt` fixes the exact tested versions, including scikit-learn 1.9.1. The saved Task 5
+models do not load in scikit-learn 1.10.0.
+
+The PDF report export needs a few optional packages; see [how to install them](reports/phase2/README.md#export-directly-to-pdf).
 
 ## Project structure
 
@@ -157,6 +175,22 @@ Limitations:
   ranked against Agglomerative.
 
 Details and results: [Decision Tree and Agglomerative report](reports/decision_tree_agglomerative_milestone1.md).
+
+Phase 2 Task 5 (Decision Tree and Agglomerative). On a fresh clone, restore the fitted files, which are not in Git:
+
+```bash
+python -m src.classification.decision_tree_phase2 --rebuild-artifacts
+```
+
+The Decision Tree is a **retrospective classification experiment, not a reliable predictor of future cancellations**:
+
+- 98.3% of cancellations in the training and validation rows were already recorded by the day before arrival.
+- On validation bookings still undecided then, the selected model's precision is 7%.
+- It depends on `Country`, whose value at booking creation is not established by the dataset. With `Country`
+  unknown, validation F1 falls from 0.789 to 0.485. Do not use it for live predictions on new bookings.
+
+See the [Task 5 handover](reports/phase2/TASK5_HANDOVER.md) and the Task 5 section of the
+[Phase 2 report](reports/phase2/FINAL_REPORT.md).
 
 ## Milestones
 

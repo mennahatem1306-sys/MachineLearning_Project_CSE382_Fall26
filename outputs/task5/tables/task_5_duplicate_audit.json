@@ -1,0 +1,26 @@
+{
+  "eligible_rows": 78936,
+  "exact_duplicate_source_rows": 25885,
+  "distinct_input_vectors": 50340,
+  "rows_sharing_input_vector": 35144,
+  "input_groups_with_different_records": 1993,
+  "validation": {
+    "rows": 11841,
+    "exact_record_in_train": 4315,
+    "input_vector_in_train": 4785,
+    "input_vector_in_train_share": 0.40410438307575375,
+    "label_equals_train_majority_share": 0.9659352142110763,
+    "cancel_rate_matched": 0.5889237199582027,
+    "cancel_rate_unmatched": 0.3020124716553288
+  },
+  "test": {
+    "rows": 11841,
+    "record_except_label_in_train": 4379,
+    "input_vector_in_train": 4833,
+    "input_vector_in_train_share": 0.4081580947555105,
+    "note": "Counts only; test labels are not read before the final test."
+  },
+  "train_input_vectors_with_both_labels": 232,
+  "train_distinct_input_vectors": 36697,
+  "interpretation": "Shared input vectors make validation optimistic for memorising models. This is not evidence of target leakage: the inputs exclude outcome fields."
+}
