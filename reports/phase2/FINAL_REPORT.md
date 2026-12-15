@@ -117,7 +117,7 @@ KNN Regression estimates the average daily rate (ADR) from booking data under th
 
 #### KNN Regression
 
-The experiment reused the shared regression input columns and saved row assignments: 55,254 training, 11,841 validation, and 11,841 test bookings. The shared pipeline handles imputation, numeric scaling, and categorical encoding. During cross-validation, preprocessing was fitted separately on each fold's training rows.
+The experiment reused the shared regression input columns and saved row assignments: 55,254 training, 11,841 validation, and 11,841 test bookings. The shared pipeline handles imputation and categorical encoding. Numeric inputs were median-imputed but not scaled in the reported KNN runs. During cross-validation, preprocessing was fitted separately on each fold's training rows.
 
 The baseline used 5 neighbors, uniform weights, and Euclidean distance. The search tested neighbor counts of 5, 15, and 30, uniform and distance weights, and Euclidean and Manhattan distances. All 12 configurations used the same five saved training folds. The lowest mean CV MAE was **12.9575**, achieved with **5 neighbors, distance weights, and Manhattan distance**. These settings were fixed before the Task 2 final test run.
 
@@ -128,7 +128,9 @@ The baseline used 5 neighbors, uniform weights, and Euclidean distance. The sear
 | Baseline | Final test | 14.7282 | 28.0969 | 0.4969 |
 | Tuned | Final test | 12.5851 | 26.9209 | 0.5382 |
 
-The search CSV records the scores for all 12 configurations. Standalone KNN fit times were not recorded in this run. The CV console timings cover fitting and scoring together.
+The search CSV records the scores for all 12 configurations. In a separate run on the 55,254 training bookings, the baseline and tuned pipelines took 0.2260 s and 0.1948 s to fit, respectively. These timings include preprocessing and exclude cross-validation and prediction. The CV console timings include both fitting and scoring. The saved tuned pipeline was reloaded and produced finite ADR estimates for three validation bookings.
+
+Follow-up scaling experiment. StandardScaler was applied to numeric features after median imputation and fitted within each CV training fold. Using the same 12 configurations, five saved folds, and validation split, the scaled baseline achieved validation MAE 12.4904, RMSE 23.5920, and R² 0.6330. The best scaled configuration used 15 neighbors, Manhattan distance, and distance weighting, with mean CV MAE 11.4213 versus 12.9575 for the best unscaled configuration. Its validation MAE was 10.7799, RMSE was 20.2852, and R² was 0.7286. The scaled models were evaluated on CV and validation only. The final-test results above refer to the original unscaled models.
 
 #### DBSCAN
 
@@ -161,10 +163,12 @@ Run from the repository root with the project environment active:
 python -m src.regression.knn_phase2
 python -m src.regression.knn_phase2_final_test
 python -m src.clustering.dbscan_phase2
+python -m src.regression.knn_phase2_scaled
 ```
 
 - **KNN:** [Training and search](../../src/regression/knn_phase2.py), [final-test runner](../../src/regression/knn_phase2_final_test.py), [search results](../../outputs/tables/knn_phase2_search.csv), and [final-test results](../../outputs/tables/knn_phase2_final_test.csv).
 - **DBSCAN:** [Phase 2 runner](../../src/clustering/dbscan_phase2.py), [parameter search](../../outputs/tables/dbscan_phase2_search.csv), and [tuned cluster profiles](../../outputs/tables/dbscan_phase2_tuned_profiles.csv).
+- **KNN scaling experiment:** [Runner](../../src/regression/knn_phase2_scaled.py) and [CV search results](../../outputs/tables/knn_phase2_scaled_search.csv).
 - **KNN inference:** The training command regenerates `artifacts/knn_phase2_tuned.joblib`. Load the trusted local artifact with `joblib.load` and call `predict` on a pandas DataFrame containing the raw columns returned by `task_features("regression")` in the shared booking module. The pipeline returns one numeric ADR estimate per input row.
 - **DBSCAN integration:** Run the clustering command for batch analysis of H2 bookings. The application can display the generated tables and figure. Label `-1` denotes noise.
 
