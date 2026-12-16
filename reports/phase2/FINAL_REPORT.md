@@ -23,7 +23,8 @@ Regression, Classification, Clustering, and End-to-End Application
 | ______________________________ | __________________ | __________________ |
 | ______________________________ | __________________ | __________________ |
 | ______________________________ | __________________ | __________________ |
-| ______________________________ | __________________ | __________________ |
+Mohamed Tamer Mohamed | 22P0243 | MohamedT2004 |
+ __________________ |
 | Seifallah Magdy | 2301147 | seifallahmagdy |
 | ______________________________ | __________________ | __________________ |
 
@@ -106,68 +107,74 @@ TODO: Summarize your own implementation and checks; link relevant commits/PRs. N
 
 # Task 2: KNN Regression + DBSCAN
 
+**Owner:** Mohamed Tamer (22P0243)
+
 ### 1. Objective and implementation
 
-TODO: Explain what you implemented, the relevant prediction/analysis point, and the source files.
+KNN Regression estimates the average daily rate (ADR) from booking data under the shared offline evaluation protocol. DBSCAN groups eligible H2 bookings by stay duration, lead time, and guest composition. The Phase 2 implementations are `knn_phase2.py`, `knn_phase2_final_test.py`, and `dbscan_phase2.py`.
 
 ### 2. Methods and results
 
 #### KNN Regression
 
-Describe features, scaling, baseline settings, search space, CV/selection metric, and best settings.
+The experiment reused the shared regression input columns and saved row assignments: 55,254 training, 11,841 validation, and 11,841 test bookings. The shared pipeline handles imputation and categorical encoding. Numeric inputs were median-imputed but not scaled in the reported KNN runs. During cross-validation, preprocessing was fitted separately on each fold's training rows.
 
-| Version | Evaluation split / CV | MAE | MSE or RMSE | R2 | Training time |
-| --- | --- | --- | --- | --- | --- |
-| Baseline | TODO | TODO | TODO | TODO | TODO |
-| Tuned | TODO | TODO | TODO | TODO | TODO |
+The baseline used 5 neighbors, uniform weights, and Euclidean distance. The search tested neighbor counts of 5, 15, and 30, uniform and distance weights, and Euclidean and Manhattan distances. All 12 configurations used the same five saved training folds. The lowest mean CV MAE was **12.9575**, achieved with **5 neighbors, distance weights, and Manhattan distance**. These settings were fixed before the Task 2 final test run.
 
-Add final test rows only after model choices are frozen.
+| Version | Evaluation split | MAE | RMSE | R² |
+| --- | --- | ---: | ---: | ---: |
+| Baseline | Validation | 14.3031 | 24.2210 | 0.6131 |
+| Tuned | Validation | 11.9351 | 22.1221 | 0.6773 |
+| Baseline | Final test | 14.7282 | 28.0969 | 0.4969 |
+| Tuned | Final test | 12.5851 | 26.9209 | 0.5382 |
+
+The search CSV records the scores for all 12 configurations. In a separate run on the 55,254 training bookings, the baseline and tuned pipelines took 0.2260 s and 0.1948 s to fit, respectively. These timings include preprocessing and exclude cross-validation and prediction. The CV console timings include both fitting and scoring. The saved tuned pipeline was reloaded and produced finite ADR estimates for three validation bookings.
+
+Follow-up scaling experiment. StandardScaler was applied to numeric features after median imputation and fitted within each CV training fold. Using the same 12 configurations, five saved folds, and validation split, the scaled baseline achieved validation MAE 12.4904, RMSE 23.5920, and R² 0.6330. The best scaled configuration used 15 neighbors, Manhattan distance, and distance weighting, with mean CV MAE 11.4213 versus 12.9575 for the best unscaled configuration. Its validation MAE was 10.7799, RMSE was 20.2852, and R² was 0.7286. The scaled models were evaluated on CV and validation only. The final-test results above refer to the original unscaled models.
 
 #### DBSCAN
 
-Describe features/scaling, baseline settings, search over eps/min_samples, optimization criteria, and best settings.
+The analysis used 78,936 eligible H2 bookings and six standardized features: lead time, weekend nights, weekday nights, adults, children, and babies. Identical feature vectors were fitted once with their booking counts as sample weights. The grid tested `eps` values of 0.50, 0.75, 1.00, 1.25, and 1.50 and `min_samples` values of 5, 10, and 20. The tuned configuration had the highest sampled Silhouette among the 15 candidates.
 
-| Version | Population / sample size | Clusters | Noise % | Silhouette | Davies-Bouldin | Training time |
-| --- | --- | --- | --- | --- | --- | --- |
-| Baseline | TODO | TODO | TODO | TODO | TODO | TODO |
-| Optimized | TODO | TODO | TODO | TODO | TODO | TODO |
+| Version | eps | min_samples | Clusters | Noise | Silhouette | Davies–Bouldin | Fit time (s) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baseline | 0.50 | 5 | 186 | 700 (0.89%) | 0.1931 | 1.0458 | 0.4667 |
+| Tuned | 1.25 | 20 | 10 | 384 (0.49%) | 0.2960 | 1.0974 | 0.8740 |
 
-Explain noise exclusion, metric sampling, and any undefined scores. Add a 2D plot and interpret clusters and noise.
+Both metrics started from the same random sample of 5,000 bookings (seed 42). Each candidate's noise points were excluded, leaving 4,961 scored bookings for the baseline and 4,979 for the tuned configuration. The evaluated rows can therefore differ by configuration. The script leaves the metrics undefined if fewer than two clusters remain in the sample or every scored booking has a separate label.
 
 ### 3. Interpretation and leakage checks
 
-TODO: Explain results, baseline-versus-tuned changes, errors/limitations, feature availability, preprocessing fit boundaries, and test-set history. For clustering, explain how outcome labels were excluded from optimization.
+The tuned KNN reduced final-test MAE by 14.6%. Duplicate or similar booking inputs can occur across the shared splits, which may make the reported errors optimistic for unseen booking patterns. The source data also do not establish that every input was available at booking creation. These scores describe offline ADR estimation under the shared protocol. Task 2 used the saved training folds for tuning and scored the final test after fixing the selected settings. Prior use of those same test rows elsewhere in the team was not verified.
+
+DBSCAN used booking features only for fitting and parameter selection. Tuning raised Silhouette and reduced the number of clusters, while Davies–Bouldin increased. The largest cluster contained 53,473 bookings (67.74%), with two adults and a mean lead time of 124.71 days. The second largest contained 15,526 bookings (19.67%), with one adult and a mean lead time of 72.79 days. Noise bookings averaged 10.44 nights, compared with 3.01 nights in the largest cluster. The cluster sizes are uneven, and the results depend on the selected features and scaling.
 
 ### Pictures, figures, and attachments
 
-Add your plots, confusion matrices, cluster visualizations, application screenshots, or other relevant evidence here. Repeat the example for as many figures as needed. Put files in `reports/phase2/assets/` and use filenames starting with `task_2_`.
+![Tuned DBSCAN clustering shown in a two-component PCA projection](assets/task_2_dbscan_pca.png)
 
-```markdown
-![Describe the picture](assets/task_2_your_figure.png)
-
-Figure TODO. Caption explaining what this figure shows and why it matters.
-
-[Supporting results or attachment](assets/task_2_your_attachment.csv)
-```
-
-Replace the example filenames with real files and move the Markdown outside this code block to display the pictures. Attachments linked here remain separate files; they are not embedded in the PDF.
+Figure. PCA projection of the tuned DBSCAN labels. The figure shows sampled cluster members and all noise points. Use the table for the full-population noise rate.
 
 ### 4. Reproduce and integrate
 
+Run from the repository root with the project environment active:
+
 ```bash
-# Replace with the exact commands that work from the repository root.
-# TODO: training / tuning / evaluation / inference or clustering commands
+python -m src.regression.knn_phase2
+python -m src.regression.knn_phase2_final_test
+python -m src.clustering.dbscan_phase2
+python -m src.regression.knn_phase2_scaled
 ```
 
-- Code files: TODO
-- Result tables and figures: TODO (use relative links to actual files)
-- Saved artifacts and regeneration command, where applicable: TODO
-- Application inputs, outputs, and integration notes: TODO
+- **KNN:** [Training and search](../../src/regression/knn_phase2.py), [final-test runner](../../src/regression/knn_phase2_final_test.py), [search results](../../outputs/tables/knn_phase2_search.csv), and [final-test results](../../outputs/tables/knn_phase2_final_test.csv).
+- **DBSCAN:** [Phase 2 runner](../../src/clustering/dbscan_phase2.py), [parameter search](../../outputs/tables/dbscan_phase2_search.csv), and [tuned cluster profiles](../../outputs/tables/dbscan_phase2_tuned_profiles.csv).
+- **KNN scaling experiment:** [Runner](../../src/regression/knn_phase2_scaled.py) and [CV search results](../../outputs/tables/knn_phase2_scaled_search.csv).
+- **KNN inference:** The training command regenerates `artifacts/knn_phase2_tuned.joblib`. Load the trusted local artifact with `joblib.load` and call `predict` on a pandas DataFrame containing the raw columns returned by `task_features("regression")` in the shared booking module. The pipeline returns one numeric ADR estimate per input row.
+- **DBSCAN integration:** Run the clustering command for batch analysis of H2 bookings. The application can display the generated tables and figure. Label `-1` denotes noise.
 
 ### 5. Contribution
 
-TODO: Summarize your own implementation and checks; link relevant commits/PRs. Note collaborators where work overlaps.
-
+Mohamed Tamer adapted the KNN baseline to the shared regression protocol, ran the parameter search and final evaluation, and saved the fitted pipeline. He reproduced the Phase 1 DBSCAN baseline and ran the Phase 2 search, cluster profiling, and PCA visualization. The work builds on Menna Hatem's Phase 1 KNN baseline and the team's shared booking preprocessing and split assignments.
 
 # Task 3: XGBoost Regression + Classification
 
