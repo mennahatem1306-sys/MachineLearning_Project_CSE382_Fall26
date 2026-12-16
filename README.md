@@ -80,6 +80,23 @@ tests/
 
 ## Run commands
 
+### Phase 2 Task 1: Linear Regression + K-Means
+
+From the repository root after installing requirements.txt:
+
+```powershell
+.\.venv\Scripts\python.exe main.py task1 --run-dir outputs/task1_reproduction
+.\.venv\Scripts\python.exe main.py task1 --component final-test --run-dir outputs/task1_reproduction
+.\.venv\Scripts\python.exe main.py predict --task regression --input examples/task1_bookings.json --run-dir outputs/task1_reproduction
+.\.venv\Scripts\python.exe main.py predict --task clustering --input examples/task1_bookings.json --run-dir outputs/task1_reproduction
+```
+
+The second command is a final holdout measurement after selection is frozen; do
+not tune using its results. A separate run directory preserves the published
+results. See [Task 1 handover](reports/phase2/TASK1_HANDOVER.md) for schemas,
+saved artifacts, limitations and report export. The package uses the existing
+reusable team protocol; feature timing and duplicate overlap remain limitations.
+
 XGBoost baselines (from the repository root, after activating the environment):
 
 ```bash

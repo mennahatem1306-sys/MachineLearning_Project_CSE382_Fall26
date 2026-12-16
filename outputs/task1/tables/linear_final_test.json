@@ -1,0 +1,24 @@
+{
+  "model_choice_frozen_before_evaluation": "tuned",
+  "results": [
+    {
+      "version": "baseline",
+      "evaluation": "final_test",
+      "MAE": 18.354906804502964,
+      "MSE": 642.9328456248629,
+      "RMSE": 25.3561204766199,
+      "R2": 0.5903021068961867
+    },
+    {
+      "version": "tuned",
+      "evaluation": "final_test",
+      "MAE": 18.354905841886378,
+      "MSE": 642.9328447490838,
+      "RMSE": 25.35612045935032,
+      "R2": 0.5903021074542618
+    }
+  ],
+  "test_rows": 11841,
+  "data_sha256": "6796f5b9b2b9e7281662b29730fc2880f8e614107d0d14d09be2ede1a6e605a4",
+  "prior_test_history": "Legacy scripts contain test evaluation; whether previously run is unknown. No fresh blind team-test claim."
+}

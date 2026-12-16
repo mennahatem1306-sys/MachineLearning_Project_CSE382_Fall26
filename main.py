@@ -10,6 +10,13 @@ def main():
     config = load_config()
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    task1 = commands.add_parser("task1", help="Phase 2 Linear Regression and K-Means package")
+    task1.add_argument("--component", choices=["regression", "kmeans", "all", "final-test"], default="all")
+    task1.add_argument("--run-dir", type=Path, help="Separate output run; preserves frozen results")
+    predict = commands.add_parser("predict", help="Predict using Task 1 saved artifacts without retraining")
+    predict.add_argument("--task", choices=["regression", "clustering"], required=True)
+    predict.add_argument("--input", type=Path, required=True, help="JSON list of booking objects")
+    predict.add_argument("--run-dir", type=Path, help="Use metadata and artifacts for a separate run")
     train = commands.add_parser("train")
     train.add_argument("--task", choices=["regression", "classification"], required=True)
     train.add_argument("--model", choices=["xgboost", "decision_tree"], required=True)
@@ -24,6 +31,26 @@ def main():
     cluster.add_argument("--outputs", type=Path, default=PROJECT_ROOT / "outputs")
     cluster.add_argument("--artifacts", type=Path, default=PROJECT_ROOT / config["paths"]["artifacts_dir"])
     args = parser.parse_args()
+    if getattr(args, "run_dir", None):
+        import os
+        os.environ["CSE382_TASK1_RUN_DIR"] = str(args.run_dir)
+    if args.command == "task1":
+        if args.component == "final-test":
+            from src.regression.linear_phase2 import final_evaluate
+            final_evaluate()
+            return
+        if args.component in ("regression", "all"):
+            from src.regression.linear_phase2 import develop
+            develop()
+        if args.component in ("kmeans", "all"):
+            from src.clustering.kmeans_phase2 import run
+            run()
+        return
+    if args.command == "predict":
+        import json
+        from src.inference.task1 import predict_bookings
+        print(json.dumps(predict_bookings(json.loads(args.input.read_text(encoding="utf-8")), args.task), indent=2))
+        return
     if not args.data.is_file():
         parser.error(f"Dataset not found: {args.data}")
     if args.command == "cluster":

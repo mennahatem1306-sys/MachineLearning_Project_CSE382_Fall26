@@ -1,0 +1,22 @@
+{
+  "regression": {
+    "task": "regression",
+    "artifact": "linear_tuned.joblib",
+    "predictions": [
+      106.01953455170325,
+      103.5463544238743,
+      111.80473440436457
+    ]
+  },
+  "clustering": {
+    "task": "clustering",
+    "artifact": "kmeans_optimized.joblib",
+    "predictions": [
+      0,
+      0,
+      0
+    ]
+  },
+  "matches_saved_predictions": true,
+  "retrained": false
+}

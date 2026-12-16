@@ -28,3 +28,6 @@ outputs/decision_tree_classification_splits.csv
 
 # Regenerated report PDF (editable source stays in reports/phase2/)
 output/pdf/
+
+# Separate Task 1 reproduction runs; published results remain in outputs/task1/.
+outputs/task1_reproduction*/

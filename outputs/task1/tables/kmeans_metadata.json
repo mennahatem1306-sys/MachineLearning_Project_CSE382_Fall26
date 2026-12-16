@@ -1,0 +1,80 @@
+{
+  "data_sha256": "6796f5b9b2b9e7281662b29730fc2880f8e614107d0d14d09be2ede1a6e605a4",
+  "seed": 42,
+  "split_config": {
+    "train_size": 0.7,
+    "val_size": 0.15,
+    "test_size": 0.15,
+    "cv_folds": 5
+  },
+  "data_audit": {
+    "source_rows": 79330,
+    "source_columns": 31,
+    "removed_undefined_MarketSegment": 2,
+    "removed_undefined_DistributionChannel": 2,
+    "removed_no_adult": 390,
+    "retained_rows": 78936,
+    "exact_duplicate_rows_retained": 25885
+  },
+  "protocol": "Existing booking.load_h2 + xgb_baseline test-first split; team confirmation pending",
+  "prediction_point": "Exploratory pre-arrival ADR estimate; original booking-time availability not established",
+  "previous_test_use": "Legacy scripts contain test evaluation; whether previously run is unknown. No fresh blind team-test claim.",
+  "versions": {
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "scikit-learn": "1.9.1",
+    "joblib": "1.6.0",
+    "matplotlib": "3.11.2",
+    "threadpoolctl": "3.7.0"
+  },
+  "features": [
+    "LeadTime",
+    "StaysInWeekendNights",
+    "StaysInWeekNights",
+    "Adults",
+    "Children",
+    "Babies"
+  ],
+  "analysis_point": "Descriptive segmentation of supplied booking attributes; no outcome inputs",
+  "baseline": {
+    "n_clusters": 3,
+    "init": "k-means++",
+    "n_init": 10
+  },
+  "best_parameters": {
+    "n_clusters": 2,
+    "init": "k-means++",
+    "n_init": 10
+  },
+  "search_space": {
+    "n_clusters": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "init": [
+      "k-means++",
+      "random"
+    ],
+    "n_init": [
+      10
+    ]
+  },
+  "selection": "Highest sampled silhouette among clusters >=1% of population; Davies-Bouldin tie-break",
+  "min_cluster_fraction": 0.01,
+  "metric_sample_size": 2000,
+  "davies_bouldin_population": "full eligible population",
+  "fit_population": 78936,
+  "search_total_seconds": 3.300716999990982,
+  "pca_explained_variance_ratio": [
+    0.21703852637570029,
+    0.18307878469551025
+  ],
+  "visualization_sample_size": 8000,
+  "duplicate_policy": "Retained, matching reusable team loader",
+  "outcomes_used_for_optimization": false
+}

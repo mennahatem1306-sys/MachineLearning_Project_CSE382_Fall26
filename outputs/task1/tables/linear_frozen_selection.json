@@ -1,0 +1,111 @@
+{
+  "data_sha256": "6796f5b9b2b9e7281662b29730fc2880f8e614107d0d14d09be2ede1a6e605a4",
+  "seed": 42,
+  "split_config": {
+    "train_size": 0.7,
+    "val_size": 0.15,
+    "test_size": 0.15,
+    "cv_folds": 5
+  },
+  "data_audit": {
+    "source_rows": 79330,
+    "source_columns": 31,
+    "removed_undefined_MarketSegment": 2,
+    "removed_undefined_DistributionChannel": 2,
+    "removed_no_adult": 390,
+    "retained_rows": 78936,
+    "exact_duplicate_rows_retained": 25885
+  },
+  "protocol": "Existing booking.load_h2 + xgb_baseline test-first split; team confirmation pending",
+  "prediction_point": "Exploratory pre-arrival ADR estimate; original booking-time availability not established",
+  "previous_test_use": "Legacy scripts contain test evaluation; whether previously run is unknown. No fresh blind team-test claim.",
+  "versions": {
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "scikit-learn": "1.9.1",
+    "joblib": "1.6.0",
+    "matplotlib": "3.11.2",
+    "threadpoolctl": "3.7.0"
+  },
+  "raw_features": [
+    "LeadTime",
+    "ArrivalDateMonth",
+    "StaysInWeekendNights",
+    "StaysInWeekNights",
+    "Adults",
+    "Children",
+    "Babies",
+    "Meal",
+    "Country",
+    "MarketSegment",
+    "DistributionChannel",
+    "IsRepeatedGuest",
+    "PreviousCancellations",
+    "PreviousBookingsNotCanceled",
+    "ReservedRoomType",
+    "Agent",
+    "Company",
+    "CustomerType",
+    "RequiredCarParkingSpaces",
+    "TotalOfSpecialRequests"
+  ],
+  "split_sizes": {
+    "train": 55254,
+    "validation": 11841,
+    "test": 11841
+  },
+  "raw_predictor_overlap": {
+    "validation_rows_with_exact_raw_predictors_in_train": 4937,
+    "test_rows_with_exact_raw_predictors_in_train": 4862,
+    "warning": "Random row splits and CV may share duplicate/related bookings; scores may be optimistic."
+  },
+  "search_space": {
+    "model__fit_intercept": [
+      true,
+      false
+    ],
+    "preprocessing__columns__categorical__encode__min_frequency": [
+      null,
+      0.005,
+      0.01
+    ]
+  },
+  "best_parameters": {
+    "model__fit_intercept": true,
+    "preprocessing__columns__categorical__encode__min_frequency": 0.005
+  },
+  "selection_metric": "Lowest mean training-only 5-fold CV MAE; baseline wins ties",
+  "best_cv_MAE": 18.617211893967283,
+  "baseline_cv_MAE": 18.617213135600707,
+  "search_seconds": 12.16698809999798,
+  "n_candidates": 6,
+  "selected_version": "tuned",
+  "test_evaluated": false,
+  "frozen_artifact_sha256": {
+    "baseline": "bd84c20554989fc857efa68bbf6045273a926b0f43bdab2b604b1eaaf4bc17b9",
+    "tuned": "02372d73cfae80b3d23da9c414fdb18fcd86a90fbddb5fdfa85eba864a5d0991"
+  },
+  "splits_sha256": "710420cd8a9ed8d71f2e9d3b98f0b9db6a8c600fb1038de5080de1102d2c6682",
+  "input_schema": {
+    "LeadTime": "int64",
+    "ArrivalDateMonth": "str",
+    "StaysInWeekendNights": "int64",
+    "StaysInWeekNights": "int64",
+    "Adults": "int64",
+    "Children": "float64",
+    "Babies": "int64",
+    "Meal": "str",
+    "Country": "str",
+    "MarketSegment": "str",
+    "DistributionChannel": "str",
+    "IsRepeatedGuest": "int64",
+    "PreviousCancellations": "int64",
+    "PreviousBookingsNotCanceled": "int64",
+    "ReservedRoomType": "str",
+    "Agent": "str",
+    "Company": "str",
+    "CustomerType": "str",
+    "RequiredCarParkingSpaces": "int64",
+    "TotalOfSpecialRequests": "int64"
+  }
+}

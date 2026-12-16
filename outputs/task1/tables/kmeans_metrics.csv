@@ -1,0 +1,3 @@
+version,population,metric_sample_size,n_clusters,init,n_init,fit_seconds,inertia,silhouette,davies_bouldin,min_cluster_fraction,clusters_represented_in_metric_sample,eligible
+baseline,78936,2000,3,k-means++,10,0.31347789999563247,341349.30471657764,0.28156200132454845,1.3022262455909752,0.06562278301408736,3,True
+optimized,78936,2000,2,k-means++,10,0.2145023999910336,403642.3151636922,0.42611432051025233,1.085075875851282,0.061885578189926016,2,True
