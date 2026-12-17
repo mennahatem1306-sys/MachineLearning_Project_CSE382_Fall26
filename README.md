@@ -228,3 +228,39 @@ git rev-parse HEAD
 Include that exact SHA and this repository URL in the README inside the submission
 ZIP. The contribution branch is still under review; its current HEAD must not be
 presented as an already approved team submission. See the submission checklist.
+# Phase 2 Task 3: tuned XGBoost
+
+Rodina Mohamed (23P0191, [Rodina761](https://github.com/Rodina761)) implemented
+the Phase 2 XGBoost experiments and saved-pipeline handover.
+
+Use Python 3.12 in a virtual environment, from the repository root:
+
+```bash
+python -m pip install -r requirements-phase2.txt
+python -m src.evaluation.phase2_supervised rebuild
+python -m src.inference.xgboost_phase2 --task regression --input examples/task1_bookings.json
+python -m src.inference.xgboost_phase2 --task classification --input examples/task1_bookings.json
+python -m pytest -q
+```
+
+Frozen results are committed under `outputs/task3_6/`; fitted pipelines are
+generated locally and excluded from Git. `rebuild` fits the recorded parameters
+on training rows, checks validation metrics, and saves the pipelines. It does
+not search or score the test set. Inference loads saved pipelines without
+training. The JSON input example contains every required raw input; use `null`
+for unknown values.
+
+```bash
+# Initial development only; existing frozen experiments are preserved.
+python -m src.evaluation.phase2_supervised develop --suite task3
+# Explicit final evaluation; repeated calls return the saved ledger.
+python -m src.evaluation.phase2_supervised final-test --suite task3
+```
+
+Both tasks use the team's saved 70/15/15 source-row assignments and training-only
+five-fold CV. Selection uses CV MAE (ADR) and CV F1 (cancellation), before final
+test evaluation. These random splits share duplicate/related bookings, and
+other team experiments already inspected the holdouts. Results describe an
+exploratory pre-arrival snapshot; they are not verified booking-time forecasts.
+
+See [Task 3 results, search settings, timings, leakage audit and reproduction](reports/phase2/TASK3_HANDOVER.md).
