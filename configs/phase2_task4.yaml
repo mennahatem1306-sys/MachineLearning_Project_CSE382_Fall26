@@ -1,0 +1,29 @@
+# Task 4: Logistic Regression + LDA (owner: Fadi Adel Albert, 23P0198).
+# Fixed before the first run. Every search uses the same training-only
+# stratified five-fold CV as Tasks 3/5/6; selection metric = mean CV F1.
+threads: 1          # BLAS threads per fit
+n_jobs: -1          # parallel CV fits
+max_iter: 5000
+
+baseline:           # untuned reference = scikit-learn defaults (lbfgs, C=1, L2, no class weights)
+  C: 1.0
+  pca_variance: 0.95
+  lda_solver: svd
+
+# Logistic Regression grid shared by all three representations.
+# liblinear fits both L1 and L2 in ~3 s here (saga needed 45-80 s per fit).
+logistic_grid:
+  model__solver: [liblinear]
+  model__C: [0.001, 0.01, 0.1, 1.0, 10.0, 100.0]
+  model__l1_ratio: [0.0, 1.0]            # 0 = L2 (ridge), 1 = L1 (lasso)
+  model__class_weight: [null, balanced]
+
+# Representation-specific parameters added to the grid above.
+pca_grid:
+  projection__n_components: [0.90, 0.95, 0.99]
+lda_grid:
+  # 'svd' needs no covariance estimate; 'eigen' + Ledoit-Wolf shrinkage
+  # regularises the covariance of the 61 correlated one-hot/numeric columns.
+  - projection__solver: [svd]
+  - projection__solver: [eigen]
+    projection__shrinkage: [auto]
