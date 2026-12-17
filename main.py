@@ -1,4 +1,4 @@
-"""Run the Milestone 1 baselines (XGBoost, Decision Tree, Agglomerative clustering)."""
+"""Hotel booking ML application: Phase 2 training, analysis and saved-model inference."""
 
 import argparse
 from pathlib import Path
@@ -7,15 +7,32 @@ from src.utils.config import PROJECT_ROOT, load_config
 
 
 def main():
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] in {"analyze", "compare", "tuning", "select-models", "phase2", "cluster-view", "schema", "demo"}:
+        from src.inference.application import main as app_main
+        app_main(sys.argv[1:])
+        return
     config = load_config()
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    for name, help_text in {
+        "analyze": "Dataset information, missing values and numeric summaries",
+        "compare": "Supervised comparisons, selected models and final evaluation",
+        "tuning": "Inspect every team's saved hyperparameter search",
+        "select-models": "Freeze deployment selection using training CV",
+        "phase2": "Tasks 3/6: develop, rebuild saved artifacts, or final-test",
+        "cluster-view": "Inspect K-Means, DBSCAN and Agglomerative results/profiles",
+        "schema": "Required booking inputs and a complete JSON example",
+        "demo": "Predict ADR and cancellation using saved selected pipelines",
+    }.items():
+        commands.add_parser(name, help=help_text)
     task1 = commands.add_parser("task1", help="Phase 2 Linear Regression and K-Means package")
     task1.add_argument("--component", choices=["regression", "kmeans", "all", "final-test"], default="all")
     task1.add_argument("--run-dir", type=Path, help="Separate output run; preserves frozen results")
-    predict = commands.add_parser("predict", help="Predict using Task 1 saved artifacts without retraining")
-    predict.add_argument("--task", choices=["regression", "clustering"], required=True)
-    predict.add_argument("--input", type=Path, required=True, help="JSON list of booking objects")
+    predict = commands.add_parser("predict", help="Predict ADR/cancellation using saved pipelines without retraining")
+    predict.add_argument("--task", choices=["regression", "classification", "clustering"], required=True)
+    predict.add_argument("--input", type=Path, help="JSON list of booking objects; omit to paste JSON interactively")
+    predict.add_argument("--model", choices=["auto", "linear", "xgboost", "logistic", "logistic_pca", "xgboost_pca", "logistic_lda"], default="auto")
     predict.add_argument("--run-dir", type=Path, help="Use metadata and artifacts for a separate run")
     train = commands.add_parser("train")
     train.add_argument("--task", choices=["regression", "classification"], required=True)
@@ -48,8 +65,16 @@ def main():
         return
     if args.command == "predict":
         import json
-        from src.inference.task1 import predict_bookings
-        print(json.dumps(predict_bookings(json.loads(args.input.read_text(encoding="utf-8")), args.task), indent=2))
+        records = json.loads(args.input.read_text(encoding="utf-8") if args.input else input("Paste booking JSON (see python main.py schema --example):\n"))
+        if args.model == "linear" or args.run_dir:
+            if args.task == "classification":
+                parser.error("Task 1 artifacts do not support classification")
+            from src.inference.task1 import predict_bookings
+            result = predict_bookings(records, args.task)
+        else:
+            from src.inference.application import predict as predict_bookings
+            result = predict_bookings(records, args.task, args.model)
+        print(json.dumps(result, indent=2))
         return
     if not args.data.is_file():
         parser.error(f"Dataset not found: {args.data}")
@@ -73,4 +98,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (ValueError, FileNotFoundError) as error:
+        import sys
+        print(f"Error: {error}", file=sys.stderr)
+        raise SystemExit(2)

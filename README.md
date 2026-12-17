@@ -264,3 +264,53 @@ other team experiments already inspected the holdouts. Results describe an
 exploratory pre-arrival snapshot; they are not verified booking-time forecasts.
 
 See [Task 3 results, search settings, timings, leakage audit and reproduction](reports/phase2/TASK3_HANDOVER.md).
+
+## Phase 2 Task 6: PCA comparisons and application
+
+This CLI uses saved preprocessing/model pipelines for predictions. From a fresh
+clone, generate them once; starting the application never trains automatically.
+
+```bash
+python -m pip install -r requirements-phase2.txt
+python main.py phase2 rebuild
+python main.py analyze
+python main.py compare
+python main.py tuning
+python main.py cluster-view
+python main.py schema --example
+python main.py demo
+python main.py predict --task regression --input examples/phase2_bookings.json
+python main.py predict --task classification --input examples/phase2_bookings.json
+```
+
+Omit `--input` to paste booking JSON interactively. For a specific experimental
+pipeline use `--model xgboost`, or for classification `--model logistic`,
+`logistic_pca`, `logistic_lda` or `xgboost_pca`. `--model linear` preserves the
+Task 1 saved-artifact interface. Clustering summaries include K-Means, DBSCAN
+and Agglomerative comparisons/profiles; density/hierarchical results describe
+historical bookings and do not imply unseen-booking predictions.
+
+The frozen application selects scaled KNN for ADR by mean training CV MAE and
+original-feature tuned XGBoost for cancellation by mean training CV F1. It
+compares all three supervised model families per task, including original/PCA
+Logistic Regression and XGBoost and a reference Logistic Regression/LDA run.
+PCA reduces dimensions but did not improve CV F1 in these experiments. Final
+test results are reported separately and did not choose the deployed models.
+
+For an initial development run before frozen results exist:
+
+```bash
+python main.py phase2 develop --suite all
+python main.py select-models
+python main.py phase2 rebuild
+python main.py phase2 final-test
+```
+
+Committed runs are preserved. `phase2 rebuild` restores missing pipelines from
+frozen settings, without searching or rescoring test rows. `phase2 final-test`
+returns its saved ledger on repeat calls. See [Task 6 methodology, PCA/LDA
+results, model selection, CLI commands and limitations](reports/phase2/TASK6_HANDOVER.md).
+
+Rodina implemented Tasks 3 and 6 on separate branches/PRs. Task 6 depends on
+Task 3's reusable experiment framework. The combined report still needs Task 4
+and shared team sections completed before a final submission is assembled.
