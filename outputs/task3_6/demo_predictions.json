@@ -1,0 +1,39 @@
+{
+  "regression": {
+    "task": "regression",
+    "model": "knn_scaled",
+    "version": "tuned",
+    "predictions": [
+      {
+        "ADR": 90.81170714254851
+      },
+      {
+        "ADR": 63.0
+      },
+      {
+        "ADR": 80.625
+      }
+    ],
+    "prediction_point": "Exploratory pre-arrival snapshot; not a verified booking-time forecast."
+  },
+  "classification": {
+    "task": "classification",
+    "model": "xgboost_classification_original",
+    "version": "tuned",
+    "predictions": [
+      {
+        "IsCanceled": 1,
+        "P_canceled": 0.6546968817710876
+      },
+      {
+        "IsCanceled": 0,
+        "P_canceled": 0.1310930699110031
+      },
+      {
+        "IsCanceled": 0,
+        "P_canceled": 0.29901763796806335
+      }
+    ],
+    "prediction_point": "Exploratory pre-arrival snapshot; not a verified booking-time forecast."
+  }
+}

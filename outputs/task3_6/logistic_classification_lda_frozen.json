@@ -1,0 +1,198 @@
+{
+  "name": "logistic_classification_lda",
+  "task": "classification",
+  "family": "logistic",
+  "representation": "lda",
+  "selected": "tuned",
+  "selection_metric": "F1",
+  "selection_scope": "training-only five-fold CV; baseline wins ties",
+  "seed": 42,
+  "split_config": {
+    "train_size": 0.7,
+    "val_size": 0.15,
+    "test_size": 0.15,
+    "cv_folds": 5
+  },
+  "raw_features": [
+    "LeadTime",
+    "ArrivalDateMonth",
+    "StaysInWeekendNights",
+    "StaysInWeekNights",
+    "Adults",
+    "Children",
+    "Babies",
+    "Meal",
+    "Country",
+    "MarketSegment",
+    "DistributionChannel",
+    "IsRepeatedGuest",
+    "PreviousCancellations",
+    "PreviousBookingsNotCanceled",
+    "ReservedRoomType",
+    "Agent",
+    "Company",
+    "CustomerType",
+    "RequiredCarParkingSpaces",
+    "TotalOfSpecialRequests"
+  ],
+  "input_schema": {
+    "LeadTime": "int64",
+    "ArrivalDateMonth": "str",
+    "StaysInWeekendNights": "int64",
+    "StaysInWeekNights": "int64",
+    "Adults": "int64",
+    "Children": "float64",
+    "Babies": "int64",
+    "Meal": "str",
+    "Country": "str",
+    "MarketSegment": "str",
+    "DistributionChannel": "str",
+    "IsRepeatedGuest": "int64",
+    "PreviousCancellations": "int64",
+    "PreviousBookingsNotCanceled": "int64",
+    "ReservedRoomType": "str",
+    "Agent": "str",
+    "Company": "str",
+    "CustomerType": "str",
+    "RequiredCarParkingSpaces": "int64",
+    "TotalOfSpecialRequests": "int64"
+  },
+  "data_audit": {
+    "source_rows": 79330,
+    "source_columns": 31,
+    "removed_undefined_MarketSegment": 2,
+    "removed_undefined_DistributionChannel": 2,
+    "removed_no_adult": 390,
+    "retained_rows": 78936,
+    "exact_duplicate_rows_retained": 25885
+  },
+  "data_sha256": "5107090ffdc5585a9e18299801e9d85c3b459c235542882183a502a73ef63c4d",
+  "splits_sha256": "d7b815811c5185a9a9d03f11a417c21783c994810576091ec664d3f86b5e683a",
+  "split_sizes": {
+    "train": 55254,
+    "validation": 11841,
+    "test": 11841
+  },
+  "duplicate_overlap": {
+    "validation_rows_with_exact_raw_predictors_in_train": 4785,
+    "test_rows_with_exact_raw_predictors_in_train": 4833,
+    "warning": "Random row splits and CV may share duplicate/related bookings; scores may be optimistic."
+  },
+  "variants": {
+    "baseline": {
+      "parameters": {
+        "model__C": 1.0
+      },
+      "cv": {
+        "accuracy": {
+          "mean": 0.7793824682027506,
+          "std": 0.002371517085510603
+        },
+        "precision": {
+          "mean": 0.7716104875165535,
+          "std": 0.0040277114620494905
+        },
+        "recall": {
+          "mean": 0.6706795073467895,
+          "std": 0.0070985418511829755
+        },
+        "F1": {
+          "mean": 0.7175887973582173,
+          "std": 0.003923581999869808
+        },
+        "ROC_AUC": {
+          "mean": 0.860270815662758,
+          "std": 0.002285009843995564
+        },
+        "PR_AUC": {
+          "mean": 0.836108894399786,
+          "std": 0.0037256744515434836
+        }
+      },
+      "validation": {
+        "accuracy": 0.7754412634068069,
+        "precision": 0.7713270142180095,
+        "recall": 0.6577086280056577,
+        "F1": 0.7100010906314757,
+        "ROC_AUC": 0.8564826992725686,
+        "TN": 5927,
+        "FP": 965,
+        "FN": 1694,
+        "TP": 3255,
+        "PR_AUC": 0.8298630915045034
+      },
+      "artifact_sha256": "554583a613298148543b016f5dba571803759408c1bd21e51c9d00ccee4bab69",
+      "fit_seconds": 0.6037718190000305,
+      "components": 1,
+      "encoded_features": 61
+    },
+    "tuned": {
+      "parameters": {
+        "model__C": 0.1
+      },
+      "cv": {
+        "accuracy": {
+          "mean": 0.7794186689355932,
+          "std": 0.0023446235135035757
+        },
+        "precision": {
+          "mean": 0.7717400072999274,
+          "std": 0.003919908513008161
+        },
+        "recall": {
+          "mean": 0.6705928991396468,
+          "std": 0.007029982461843724
+        },
+        "F1": {
+          "mean": 0.7175960255665943,
+          "std": 0.0038972620794794606
+        },
+        "ROC_AUC": {
+          "mean": 0.860270815662758,
+          "std": 0.002285009843995564
+        },
+        "PR_AUC": {
+          "mean": 0.8361089051915528,
+          "std": 0.0037256963317923286
+        }
+      },
+      "validation": {
+        "accuracy": 0.7752723587534837,
+        "precision": 0.7712185870080607,
+        "recall": 0.6573045059608001,
+        "F1": 0.709719646558307,
+        "ROC_AUC": 0.8564826992725686,
+        "TN": 5927,
+        "FP": 965,
+        "FN": 1696,
+        "TP": 3253,
+        "PR_AUC": 0.8298630915045034
+      },
+      "artifact_sha256": "d2ac6d07d4215941c9f62acd09193629b8cfd7e6d0d036f2745711e2d6ad6507",
+      "fit_seconds": 0.42754554748535156,
+      "components": 1,
+      "encoded_features": 61
+    }
+  },
+  "search_space": {
+    "model__C": [
+      0.1,
+      1.0,
+      10.0
+    ]
+  },
+  "search_candidates": 3,
+  "search_seconds": 8.856242559999373,
+  "baseline_cv_seconds": 2.812779648000287,
+  "threshold": 0.5,
+  "test_evaluated_during_development": false,
+  "previous_test_history": "Other team/legacy scripts have scored this holdout; no claim of a new blind team test.",
+  "prediction_point": "Exploratory pre-arrival snapshot; booking-creation feature availability is unverified.",
+  "versions": {
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "scikit-learn": "1.9.1",
+    "xgboost": "3.4.1",
+    "joblib": "1.6.0"
+  }
+}

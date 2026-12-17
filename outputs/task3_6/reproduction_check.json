@@ -1,0 +1,39 @@
+{
+  "source_copy_had_no_fitted_artifacts": true,
+  "demo_matches_original": true,
+  "rebuild_used_frozen_parameters": true,
+  "commands": [
+    {
+      "command": "python main.py phase2 rebuild",
+      "exit_code": 0
+    },
+    {
+      "command": "python main.py analyze",
+      "exit_code": 0
+    },
+    {
+      "command": "python main.py compare",
+      "exit_code": 0
+    },
+    {
+      "command": "python main.py tuning",
+      "exit_code": 0
+    },
+    {
+      "command": "python main.py cluster-view",
+      "exit_code": 0
+    },
+    {
+      "command": "python main.py demo",
+      "exit_code": 0
+    },
+    {
+      "command": "python main.py predict --task classification --input examples/phase2_bookings.json --model logistic_pca",
+      "exit_code": 0
+    },
+    {
+      "command": "python -m src.inference.xgboost_phase2 --task regression --input examples/task1_bookings.json",
+      "exit_code": 0
+    }
+  ]
+}

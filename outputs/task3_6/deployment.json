@@ -1,0 +1,268 @@
+{
+  "rule": "Lowest training 5-fold CV MAE for ADR; highest training stratified 5-fold CV F1 for cancellation; baseline wins exact ties.",
+  "selection_cv_is_not_nested": true,
+  "test_used_for_selection": false,
+  "prior_test_history": "The team has previously inspected scores on these shared holdouts.",
+  "candidate_sources_sha256": {
+    "outputs/task3_6/logistic_classification_lda_frozen.json": "64e09cb1aecf5a3e8998e4ccc2f3adef762409228b757895bed0420e6138eb6c",
+    "outputs/task3_6/logistic_classification_original_frozen.json": "a4043481d54c41574ee1ebe063644c492c58be42fda4b3e0844916cb5e72c223",
+    "outputs/task3_6/logistic_classification_pca_frozen.json": "4d6884ac8d4747a6a24bff3b710bc6880341f2a28a1d2a85389f33ef3c3ec0db",
+    "outputs/task3_6/xgboost_classification_original_frozen.json": "08b2c0e701aa40c9db3cda10ab3b3296573e7997d2287125973c09c8573eb86d",
+    "outputs/task3_6/xgboost_classification_pca_frozen.json": "07897c6afa0ab08d0f96b041f57a8323dc34e718fe85174a68b9440f93014b70",
+    "outputs/task3_6/xgboost_regression_original_frozen.json": "59ddfbc5415a4ac540aa1ea54bc3252a7cb46e54d8b49fc67338a2ee4af7dda9",
+    "outputs/task1/tables/linear_metrics.csv": "e92b8d6e26ef1a1d12e365aa0bf5fb2608e9c0df874cda436023e117eb3153d2",
+    "outputs/task5/tables/task_5_decision_tree_baseline_metrics.csv": "7921dd411da909fb7bd86d9be6881095aab43a012dc1d2e305ad173e50b0e7b1",
+    "outputs/task5/tables/task_5_decision_tree_tuned_metrics.csv": "19474cf444c0b7a410d4a697c9d4c0bfe2a6200195d7b11fe2d598daa8a44445",
+    "outputs/tables/knn_phase2_search.csv": "76f6b159bb1a4d31cc647cf8d847a4f1875e0edceb3614c1c6e942ae36341688",
+    "outputs/tables/knn_phase2_scaled_search.csv": "d527c02e606856c93c4ffc014f0c62676a23e1b69f7109fd0c1d35cca36fe102"
+  },
+  "models": {
+    "regression": {
+      "name": "knn_scaled",
+      "task": "regression",
+      "version": "tuned",
+      "metric": "MAE",
+      "cv_mean": 11.421271176028744,
+      "cv_std": 0.20466867681396278,
+      "validation": null,
+      "parameters": {
+        "n_neighbors": 15,
+        "weights": "distance",
+        "metric": "manhattan"
+      },
+      "source": "outputs/tables/knn_phase2_scaled_search.csv"
+    },
+    "classification": {
+      "name": "xgboost_classification_original",
+      "task": "classification",
+      "version": "tuned",
+      "metric": "F1",
+      "cv_mean": 0.8122722892252486,
+      "cv_std": 0.0069664561322429494,
+      "validation": 0.8040105540897098,
+      "source": "outputs/task3_6/xgboost_classification_original_frozen.json"
+    }
+  },
+  "candidates": [
+    {
+      "name": "logistic_classification_lda",
+      "task": "classification",
+      "version": "baseline",
+      "metric": "F1",
+      "cv_mean": 0.7175887973582173,
+      "cv_std": 0.003923581999869808,
+      "validation": 0.7100010906314757,
+      "source": "outputs/task3_6/logistic_classification_lda_frozen.json"
+    },
+    {
+      "name": "logistic_classification_lda",
+      "task": "classification",
+      "version": "tuned",
+      "metric": "F1",
+      "cv_mean": 0.7175960255665943,
+      "cv_std": 0.0038972620794794606,
+      "validation": 0.709719646558307,
+      "source": "outputs/task3_6/logistic_classification_lda_frozen.json"
+    },
+    {
+      "name": "logistic_classification_original",
+      "task": "classification",
+      "version": "baseline",
+      "metric": "F1",
+      "cv_mean": 0.7307692375540009,
+      "cv_std": 0.00211230094741833,
+      "validation": 0.7225553254115339,
+      "source": "outputs/task3_6/logistic_classification_original_frozen.json"
+    },
+    {
+      "name": "logistic_classification_original",
+      "task": "classification",
+      "version": "tuned",
+      "metric": "F1",
+      "cv_mean": 0.7307692375540009,
+      "cv_std": 0.00211230094741833,
+      "validation": 0.7225553254115339,
+      "source": "outputs/task3_6/logistic_classification_original_frozen.json"
+    },
+    {
+      "name": "logistic_classification_pca",
+      "task": "classification",
+      "version": "baseline",
+      "metric": "F1",
+      "cv_mean": 0.7028357289766278,
+      "cv_std": 0.0031515556709642506,
+      "validation": 0.6939957669600089,
+      "source": "outputs/task3_6/logistic_classification_pca_frozen.json"
+    },
+    {
+      "name": "logistic_classification_pca",
+      "task": "classification",
+      "version": "tuned",
+      "metric": "F1",
+      "cv_mean": 0.7056142070518818,
+      "cv_std": 0.004295046178818635,
+      "validation": 0.6988374643562185,
+      "source": "outputs/task3_6/logistic_classification_pca_frozen.json"
+    },
+    {
+      "name": "xgboost_classification_original",
+      "task": "classification",
+      "version": "baseline",
+      "metric": "F1",
+      "cv_mean": 0.804045700173131,
+      "cv_std": 0.007093414896118859,
+      "validation": 0.8020390824129142,
+      "source": "outputs/task3_6/xgboost_classification_original_frozen.json"
+    },
+    {
+      "name": "xgboost_classification_original",
+      "task": "classification",
+      "version": "tuned",
+      "metric": "F1",
+      "cv_mean": 0.8122722892252486,
+      "cv_std": 0.0069664561322429494,
+      "validation": 0.8040105540897098,
+      "source": "outputs/task3_6/xgboost_classification_original_frozen.json"
+    },
+    {
+      "name": "xgboost_classification_pca",
+      "task": "classification",
+      "version": "baseline",
+      "metric": "F1",
+      "cv_mean": 0.7990368708599558,
+      "cv_std": 0.004945408702113758,
+      "validation": 0.7970004224757077,
+      "source": "outputs/task3_6/xgboost_classification_pca_frozen.json"
+    },
+    {
+      "name": "xgboost_classification_pca",
+      "task": "classification",
+      "version": "tuned",
+      "metric": "F1",
+      "cv_mean": 0.7990368708599558,
+      "cv_std": 0.004945408702113758,
+      "validation": 0.7970004224757077,
+      "source": "outputs/task3_6/xgboost_classification_pca_frozen.json"
+    },
+    {
+      "name": "xgboost_regression_original",
+      "task": "regression",
+      "version": "baseline",
+      "metric": "MAE",
+      "cv_mean": 12.834052754506024,
+      "cv_std": 0.23516409801991583,
+      "validation": 12.359447279028588,
+      "source": "outputs/task3_6/xgboost_regression_original_frozen.json"
+    },
+    {
+      "name": "xgboost_regression_original",
+      "task": "regression",
+      "version": "tuned",
+      "metric": "MAE",
+      "cv_mean": 11.856039468390705,
+      "cv_std": 0.31496497112964694,
+      "validation": 11.502863320719928,
+      "source": "outputs/task3_6/xgboost_regression_original_frozen.json"
+    },
+    {
+      "name": "linear_regression",
+      "task": "regression",
+      "version": "baseline",
+      "metric": "MAE",
+      "cv_mean": 18.617213135600707,
+      "cv_std": 0.22646485307583145,
+      "validation": 18.359465048962875,
+      "source": "outputs/task1/tables/linear_metrics.csv"
+    },
+    {
+      "name": "linear_regression",
+      "task": "regression",
+      "version": "tuned",
+      "metric": "MAE",
+      "cv_mean": 18.617211893967283,
+      "cv_std": 0.2264698094684733,
+      "validation": 18.359463677402044,
+      "source": "outputs/task1/tables/linear_metrics.csv"
+    },
+    {
+      "name": "decision_tree_classification",
+      "task": "classification",
+      "version": "baseline",
+      "metric": "F1",
+      "cv_mean": 0.7875751170911728,
+      "cv_std": 0.003586207064995998,
+      "validation": 0.7893295466071609,
+      "source": "outputs/task5/tables/task_5_decision_tree_baseline_metrics.csv"
+    },
+    {
+      "name": "decision_tree_classification",
+      "task": "classification",
+      "version": "tuned",
+      "metric": "F1",
+      "cv_mean": 0.7945076844004513,
+      "cv_std": 0.005373782804267641,
+      "validation": 0.7865056392853578,
+      "source": "outputs/task5/tables/task_5_decision_tree_tuned_metrics.csv"
+    },
+    {
+      "name": "knn_unscaled",
+      "task": "regression",
+      "version": "baseline",
+      "metric": "MAE",
+      "cv_mean": 15.41509282815216,
+      "cv_std": 0.2268121946826134,
+      "validation": null,
+      "parameters": {
+        "n_neighbors": 5,
+        "weights": "uniform",
+        "metric": "euclidean"
+      },
+      "source": "outputs/tables/knn_phase2_search.csv"
+    },
+    {
+      "name": "knn_unscaled",
+      "task": "regression",
+      "version": "tuned",
+      "metric": "MAE",
+      "cv_mean": 12.957464213234,
+      "cv_std": 0.20245903890550265,
+      "validation": null,
+      "parameters": {
+        "n_neighbors": 5,
+        "weights": "distance",
+        "metric": "manhattan"
+      },
+      "source": "outputs/tables/knn_phase2_search.csv"
+    },
+    {
+      "name": "knn_scaled",
+      "task": "regression",
+      "version": "baseline",
+      "metric": "MAE",
+      "cv_mean": 13.229869744332223,
+      "cv_std": 0.1709175795795515,
+      "validation": null,
+      "parameters": {
+        "n_neighbors": 5,
+        "weights": "uniform",
+        "metric": "euclidean"
+      },
+      "source": "outputs/tables/knn_phase2_scaled_search.csv"
+    },
+    {
+      "name": "knn_scaled",
+      "task": "regression",
+      "version": "tuned",
+      "metric": "MAE",
+      "cv_mean": 11.421271176028744,
+      "cv_std": 0.20466867681396278,
+      "validation": null,
+      "parameters": {
+        "n_neighbors": 15,
+        "weights": "distance",
+        "metric": "manhattan"
+      },
+      "source": "outputs/tables/knn_phase2_scaled_search.csv"
+    }
+  ]
+}
