@@ -22,9 +22,8 @@ Regression, Classification, Clustering, and End-to-End Application
 | --- | --- | --- |
 | Menna Hatem | 23P0022 | mennahatem1306-sys |
 | Rodina Mohamed | 23P0191 | Rodina761 |
-| ______________________________ | __________________ | __________________ |
-Mohamed Tamer Mohamed | 22P0243 | MohamedT2004 |
- __________________ |
+| Fadi Adel Albert | 23P0198 | fadialbert |
+| Mohamed Tamer Mohamed | 22P0243 | MohamedT2004 |
 | Seifallah Magdy | 2301147 | seifallahmagdy |
 | ______________________________ | __________________ | __________________ |
 
@@ -304,68 +303,142 @@ Contribution: Rodina implemented the search/freeze/rebuild workflow, ran both ex
 
 # Task 4: Logistic Regression + LDA
 
+**Owner: Fadi Adel Albert | ID: 23P0198 | GitHub: fadialbert**
+
 ### 1. Objective and implementation
 
-TODO: Explain what you implemented, the relevant prediction/analysis point, and the source files.
+Task 4 predicts `IsCanceled` with Logistic Regression. It compares a baseline with a tuned model, and three input representations on identical rows and folds: **original features**, **PCA**, and **LDA**. The prediction point is the team's pre-arrival booking snapshot. Inputs are the 20 raw classification columns from `src/preprocessing/booking.py`. The post-booking/outcome fields (ReservationStatus, ReservationStatusDate, AssignedRoomType, BookingChanges, DaysInWaitingList, DepositType) and ADR are excluded, exactly as for Tasks 3, 5 and 6.
+
+Source files:
+
+- `src/classification/logistic_phase2.py`: experiment, final-test, rebuild and prediction commands.
+- `configs/phase2_task4.yaml`: baseline settings and search spaces, fixed before the first run.
+- `tests/test_task4.py`: checks pipeline structure, that development never touches test rows, and that the final test is recorded once.
+
+Every learned step is a stage of one scikit-learn `Pipeline`:
+
+| Representation | Pipeline |
+| --- | --- |
+| Original | booking features → median/constant imputation → one-hot → `StandardScaler` → `LogisticRegression` |
+| PCA | … → `StandardScaler` → `PCA` → `LogisticRegression` |
+| LDA | … → `StandardScaler` → `LinearDiscriminantAnalysis(n_components=1)` → `LogisticRegression` |
+
+Because the whole chain is one estimator, `cross_validate` and `GridSearchCV` refit imputation, encoding, scaling, PCA/LDA and the classifier on the training part of every fold. LDA is supervised, so it is the step most exposed to leakage. It only ever sees labels of the fold it is fitted on.
+
+The data is the shared protocol from `src/evaluation/phase2_supervised.py`: 78,936 eligible H2 rows, a stratified 70/15/15 split (55,254 / 11,841 / 11,841), five stratified training folds, and seed 42. Before fitting, the split assignment is asserted to be identical to `outputs/xgb_classification_splits.csv`. The baseline original-feature CV F1 (0.7308) reproduces the Task 6 reference value exactly, which confirms that the comparison is like-for-like.
 
 ### 2. Methods and results
 
 #### Logistic Regression
 
-Describe features/scaling, baseline settings, search space, CV/selection metric, best settings, and classification threshold policy.
+Scaling is required: the L1/L2 penalty and PCA both depend on feature scale, so all numeric and one-hot columns are standardised on training rows. Scaling is fitted inside each fold.
+
+- **Baseline:** scikit-learn defaults: `lbfgs`, C = 1, L2 penalty, no class weights, `max_iter=5000`.
+- **Search:** exhaustive `GridSearchCV` over 24 candidates on the five training folds. The grid is C ∈ {0.001, 0.01, 0.1, 1, 10, 100} × penalty L2/L1 (`l1_ratio` 0/1) × `class_weight` ∈ {None, balanced}, using the `liblinear` solver. `liblinear` fits both penalties in about 3 s on this data; `saga` needed 45–80 s per fit.
+- **Selection:** highest mean training-CV F1 (positive class = canceled); the baseline wins ties. The validation set is diagnostic only. The decision threshold stays at 0.5.
+- **Best setting:** C = 0.01, L2, `class_weight="balanced"`.
 
 | Version | Evaluation split / CV | Accuracy | Precision | Recall | F1 | ROC-AUC / PR-AUC | Training time |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Baseline | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| Tuned | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
+| Baseline | 5-fold CV mean (± F1 std) | 0.7892 | 0.7836 | 0.6846 | 0.7308 ± 0.0021 | 0.8654 / 0.8453 | 0.81 s fit |
+| Baseline | Validation | 0.7851 | 0.7846 | 0.6696 | 0.7226 | 0.8612 / 0.8385 | |
+| Baseline | Final test | 0.7901 | 0.7836 | 0.6878 | 0.7326 | 0.8659 / 0.8452 | |
+| **Tuned** | 5-fold CV mean (± F1 std) | 0.7803 | 0.7281 | 0.7570 | **0.7423 ± 0.0034** | 0.8657 / 0.8432 | 2.20 s refit; 103 s search |
+| Tuned | Validation | 0.7822 | 0.7336 | 0.7519 | 0.7426 | 0.8619 / 0.8368 | |
+| Tuned | Final test | 0.7825 | 0.7288 | 0.7636 | 0.7458 | 0.8662 / 0.8431 | |
 
-Add confusion matrices and final test rows only after choices are frozen.
+Validation confusion counts (TN / FP / FN / TP): baseline 5,982 / 910 / 1,635 / 3,314; tuned 5,541 / 1,351 / 1,228 / 3,721.
 
 #### Original vs PCA vs LDA
 
-Coordinate PCA results with Task 6. Describe fitted transformations, number of components, shared splits, and tuning policy for each representation.
+All three representations use the same rows, folds, selection metric and Logistic Regression grid. Only the projection-specific parameters are added:
+
+- **PCA** (full SVD): the retained explained variance is searched over {90%, 95%, 99%}, giving 3 × 24 = 72 candidates. The number of components is learned from the fold's training rows. The baseline uses 95%.
+- **LDA:** `svd` solver, or `eigen` with Ledoit–Wolf shrinkage (`shrinkage="auto"`), giving 2 × 24 = 48 candidates. A binary target allows at most classes − 1 = **1** discriminant direction, so `n_components=1` is fixed. The baseline uses `svd`.
+
+The tables below show the selected (tuned) pipeline for each representation, then the untuned baselines.
 
 | Representation | Components / features | Evaluation split / CV | F1 | ROC-AUC / PR-AUC | Training time |
 | --- | --- | --- | --- | --- | --- |
-| Original | TODO | TODO | TODO | TODO | TODO |
-| PCA | TODO | TODO | TODO | TODO | TODO |
-| LDA | TODO | TODO | TODO | TODO | TODO |
+| Original | 61 encoded features | CV mean ± std | 0.7423 ± 0.0034 | 0.8657 / 0.8432 | 2.20 s refit; 103 s search |
+| | | Validation / Final test | 0.7426 / 0.7458 | 0.8619 / 0.8368 (val) | |
+| PCA | 50 components (99.37% variance), 49 non-zero L1 coefficients | CV mean ± std | 0.7428 ± 0.0041 | 0.8655 / 0.8435 | 32.6 s refit; 1,350 s search |
+| | | Validation / Final test | 0.7405 / 0.7453 | 0.8610 / 0.8369 (val) | |
+| LDA | 1 discriminant (eigen + auto shrinkage) | CV mean ± std | 0.7382 ± 0.0039 | 0.8599 / 0.8362 | 0.71 s refit; 48 s search |
+| | | Validation / Final test | 0.7386 / 0.7382 | 0.8563 / 0.8300 (val) | |
 
-Include the other classification metrics in linked result files. Explain how training-only fitting was enforced, why the dimensionality was chosen, and whether either transformation helped.
+| Untuned baseline | Dimensions | CV F1 | Validation F1 | Final-test F1 |
+| --- | --- | --- | --- | --- |
+| Original | 61 | 0.7308 | 0.7226 | 0.7326 |
+| PCA 95% | 45 | 0.7028 | 0.6940 | 0.7037 |
+| LDA (svd) | 1 | 0.7176 | 0.7100 | 0.7167 |
+
+Selected parameters:
+
+- Original: `C=0.01`, L2, balanced.
+- PCA: `n_components=0.99`, `C=1`, L1, balanced.
+- LDA: `solver="eigen"`, `shrinkage="auto"`; then `C=0.001`, L1, balanced.
+
+Accuracy, precision, recall, PR-AUC, confusion counts, per-fold scores and every search candidate are in [`outputs/task4/`](../../outputs/task4/), with the summary in `comparison.csv` and the final results in `final_test_metrics.csv`.
+
+**Choice of PCA dimensionality.** On the 61 scaled training features, 41 components explain 90% of the variance, 45 explain 95% and 50 explain 99%. The curve then flattens to 100% at about 52. The last ~10 directions carry almost no variance because the one-hot dummies of each categorical column sum to 1, which makes them exactly linearly dependent. CV chose 99% (50 components). Cutting deeper, to 41 or 45 components, removed directions that are low-variance but predictive, and F1 fell. The untuned 95% PCA has the worst F1 of all six models.
 
 ### 3. Interpretation and leakage checks
 
-TODO: Explain results, baseline-versus-tuned changes, errors/limitations, feature availability, preprocessing fit boundaries, and test-set history. For clustering, explain how outcome labels were excluded from optimization.
+**Baseline vs tuned.** Tuning improves CV F1 for every representation: original +0.012, PCA +0.040, LDA +0.021. The main driver is `class_weight="balanced"`, which every winning candidate uses. About 42% of bookings are cancellations, and an unweighted model favours the majority class. Balanced weights raise recall from 0.68 to 0.76 at the cost of precision (0.78 → 0.73), which improves F1. ROC-AUC barely moves (0.8654 → 0.8657). So tuning mainly changed the *operating point* (the trade-off between missed and false cancellations), not how well the model ranks bookings. Strong regularisation (C = 0.01) was preferred for the original features, which suits 61 partly redundant dummy columns. With a single LDA feature, the penalty type and C have almost no effect.
+
+**Did PCA or LDA help?**
+
+- **PCA** did not improve prediction. The tuned PCA model's CV F1 (0.7428) is 0.0005 above the original's, far below one fold standard deviation (≈0.004). Its validation and test F1 are slightly lower. It only matches the original by keeping 99% of the variance, which removes just the redundant one-hot directions. It refits about 15× more slowly (L1 `liblinear` converges slowly on rotated dense components), and its coefficients are no longer interpretable per feature. Under the strict rule PCA has the highest CV mean, but the difference is within noise. **Task 4 therefore recommends the original-feature tuned model** for its simplicity, speed and interpretability.
+- **LDA** compresses 61 dimensions to **one** and loses only about 0.004 CV F1 and 0.006 ROC-AUC. Almost all of the linear class separation lies along a single direction. It is slightly worse because LDA assumes Gaussian classes with a shared covariance, which binary dummy columns violate. Shrinkage (`eigen` + `auto`) stabilises that covariance estimate and was selected over `svd`.
+- Compared with Task 6's reference run (C only, no class weighting), the wider search raises all three representations by 0.01–0.04 F1. All Logistic Regression variants remain clearly below tuned XGBoost (CV F1 0.8123), because a linear decision boundary cannot represent the interactions the trees capture.
+
+**Leakage and fitting boundaries.**
+
+- **Features:** the input list is the team's leakage-audited classification list. Final reservation status and its date, the assigned room, booking changes, waiting-list days, deposit type and ADR are excluded because they are recorded after booking or derived from the outcome.
+- **Fitting:** imputation, encoding, scaling, PCA and LDA are fitted only on training folds inside the pipeline. `tests/test_task4.py` patches `Pipeline.fit`, `predict` and `predict_proba` and asserts that no test row is passed during development. It also asserts that LDA keeps exactly one component.
+- **Selection and test:** selection used training CV only. The final test was scored once, after all choices were frozen in `outputs/task4/*_frozen.json`; re-running `final-test` returns the saved ledger.
+- **Test history:** Tasks 3, 5 and 6 had already scored this holdout, including Task 6's reference Logistic Regression runs. These numbers are descriptive, not a newly blind estimate.
+
+**Limitations.**
+
+- The team policy retains exact duplicate bookings, so related rows can cross the random splits and make scores optimistic.
+- The availability of special requests, parking and guest history at booking time is not verified.
+- Probabilities are not calibrated. `class_weight="balanced"` deliberately shifts them upward, so `P_canceled` should be read as a score, not a calibrated risk.
+- The 0.5 threshold was not optimised.
 
 ### Pictures, figures, and attachments
 
-Add your plots, confusion matrices, cluster visualizations, application screenshots, or other relevant evidence here. Repeat the example for as many figures as needed. Put files in `reports/phase2/assets/` and use filenames starting with `task_4_`.
+![Logistic Regression original vs PCA vs LDA, and PCA explained variance](assets/task_4_representation_comparison.png)
 
-```markdown
-![Describe the picture](assets/task_4_your_figure.png)
+Figure T4.1. Left: mean training-CV F1 (bars, ± fold std) and validation F1 (diamonds) for baseline and tuned Logistic Regression on each representation; the dimensions shown are those of the selected model. Right: cumulative explained variance of PCA on the 61 scaled training features, with the 90/95/99% search targets.
 
-Figure TODO. Caption explaining what this figure shows and why it matters.
+![Validation confusion matrices of the selected Task 4 pipelines](assets/task_4_validation_confusion.png)
 
-[Supporting results or attachment](assets/task_4_your_attachment.csv)
-```
+Figure T4.2. Validation confusion matrices of the selected (tuned) pipelines; positive class = canceled. Balanced weighting trades extra false positives for fewer missed cancellations.
 
-Replace the example filenames with real files and move the Markdown outside this code block to display the pictures. Attachments linked here remain separate files; they are not embedded in the PDF.
+[Full comparison table](../../outputs/task4/comparison.csv) · [Final test metrics](../../outputs/task4/final_test_metrics.csv)
 
 ### 4. Reproduce and integrate
 
 ```bash
-# Replace with the exact commands that work from the repository root.
-# TODO: training / tuning / evaluation / inference or clustering commands
+# From the repository root, in the Python 3.12 environment (requirements.txt + constraints-py312.txt)
+python -m src.classification.logistic_phase2 develop      # baselines + grid searches (~25 min, mostly PCA); preserves frozen runs
+python -m src.classification.logistic_phase2 rebuild      # fresh clone: refit saved pipelines from frozen params, no search/test
+python -m src.classification.logistic_phase2 final-test   # already recorded: prints the saved results
+python -m src.classification.logistic_phase2 predict --input examples/phase2_bookings.json
+python -m src.classification.logistic_phase2 predict --representation lda --input examples/phase2_bookings.json
+python -m pytest -q tests/test_task4.py
 ```
 
-- Code files: TODO
-- Result tables and figures: TODO (use relative links to actual files)
-- Saved artifacts and regeneration command, where applicable: TODO
-- Application inputs, outputs, and integration notes: TODO
+- **Code files:** `src/classification/logistic_phase2.py`, `configs/phase2_task4.yaml`, `tests/test_task4.py`.
+- **Result tables and figures:** `outputs/task4/`, which contains, per representation, `logistic_*_metrics.csv`, `_search.csv`, `_cv_folds.csv`, `_frozen.json` and `_confusion.png`, plus `comparison.csv`, `comparison.png`, `final_test_metrics.csv`, `final_test.json` and `classification_splits.csv`. The figures are copied to `reports/phase2/assets/task_4_*.png`.
+- **Saved artifacts:** six fitted pipelines (baseline and tuned × original/PCA/LDA) in `artifacts/task4/*.joblib`. They are git-ignored; regenerate them with `rebuild`, which checks that validation F1 matches the recorded value.
+- **Application interface:** input is the same 20-column booking JSON as Task 3/6 (`examples/phase2_bookings.json`), validated by `src.inference.task5.validate_bookings`. Output per booking is `{"IsCanceled": 0/1, "P_canceled": float}`. Prediction only loads saved pipelines and never fits.
 
 ### 5. Contribution
 
-TODO: Summarize your own implementation and checks; link relevant commits/PRs. Note collaborators where work overlaps.
+Fadi Adel Albert implemented the Task 4 experiment module, its configuration and tests. He ran the baseline and tuned searches for the original, PCA and LDA representations on the shared splits, recorded the single final-test evaluation, and wrote this section. The work reuses the team's shared preprocessing, split protocol and evaluation helpers (`booking.py`, `phase2_supervised.py`). Task 6 (Rodina Mohamed) owns the cross-model PCA comparison and the application.
 
 
 # Task 5: Decision Tree Classification + Hierarchical Clustering
