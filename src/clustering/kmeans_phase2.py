@@ -1,4 +1,4 @@
-"""Full-population K-Means baseline and label-free parameter optimization."""
+"""Compare baseline and optimized K-Means using booking features only."""
 
 from time import perf_counter
 
@@ -62,6 +62,7 @@ def profiles(df, features, labels):
 
 
 def run():
+    """Fit baseline and candidate clusters, then save the selected solution."""
     paths = directories()
     config, df, audit, data_path = context()
     settings = task1_config()["clustering"]

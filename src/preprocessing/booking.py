@@ -1,7 +1,7 @@
-"""Adapt notebooks/Logistic regression_V2.ipynb, including cells 50-55.
+"""Shared data preparation, based on Logistic regression_V2.ipynb.
 
-Fixed eligibility rules are applied before splitting. Learned Country grouping,
-imputation and encoding belong inside each fitted training pipeline.
+Clean rows before splitting. Fit country grouping, imputation and encoding
+on training data only.
 """
 
 import numpy as np
@@ -20,8 +20,7 @@ CATEGORICAL = ("ArrivalDateMonth Meal Country MarketSegment DistributionChannel 
 ENGINEERED = ["TotalGuests", "IsFamily", "hasCompany", "hasAgent", "TotalNights"]
 REPLACED_RAW = ("Company Agent Children Babies StaysInWeekendNights StaysInWeekNights").split()
 
-# Source timing: António et al., specifications table and Table 1.
-# https://pmc.ncbi.nlm.nih.gov/articles/PMC6297060/
+# Columns excluded from the model inputs and the reasons.
 COMMON_DROPS = {
     "ReservationStatus": "Final outcome, unavailable when the booking is created.",
     "ReservationStatusDate": "Future date on which the final status was recorded.",
@@ -40,12 +39,12 @@ DROP_REASONS = {
 
 
 def task_features(task):
-    """Raw inputs needed either directly or to reproduce notebook features."""
+    """Return the input columns for regression or classification."""
     return [c for c in SOURCE_COLUMNS if c not in DROP_REASONS[task] and c != TARGETS[task]]
 
 
 def load_h2(path):
-    """Only fixed, row-wise notebook eligibility/formatting; no fitted statistics."""
+    """Load H2, clean categories and filter rows using the team's fixed rules."""
     df = load_raw(path)
     validate_schema(df)
     audit = {"source_rows": len(df), "source_columns": len(df.columns)}
@@ -54,9 +53,9 @@ def load_h2(path):
     for column in ("MarketSegment", "DistributionChannel"):
         remove = df[column].eq("Undefined").fillna(False)
         audit[f"removed_undefined_{column}"] = int(remove.sum())
-        df = df.loc[~remove].copy()  # Notebook cells 8, 13.
+        df = df.loc[~remove].copy()
     audit["removed_no_adult"] = int((~df["Adults"].gt(0)).sum())
-    df = df.loc[df["Adults"].gt(0)].copy()  # Notebook cell 31.
+    df = df.loc[df["Adults"].gt(0)].copy()
     audit["retained_rows"] = len(df)
     audit["exact_duplicate_rows_retained"] = int(df.duplicated().sum())
     return df, audit
@@ -69,7 +68,7 @@ def clean_category(value):
 
 
 class BookingFeatures(TransformerMixin, BaseEstimator):
-    """Notebook feature engineering and TRAIN-fitted top-10 Country grouping."""
+    """Create booking features and learn the top 10 countries from training data."""
 
     def fit(self, X, y=None):
         self.feature_names_in_ = np.asarray(X.columns, dtype=object)
@@ -82,12 +81,11 @@ class BookingFeatures(TransformerMixin, BaseEstimator):
         result = X.copy()
         for column in CATEGORICAL:
             result[column] = result[column].map(clean_category)
-        # Cells 23, 33, 35, 50-53; the current notebook already fixes the older typo.
         result["Country"] = result["Country"].fillna("Unknown")
         result["Country"] = result["Country"].where(result["Country"].isin(self.top_countries_), "Other")
         result["TotalGuests"] = result["Adults"] + result["Children"] + result["Babies"]
         result["IsFamily"] = (result["Adults"].gt(0) & (result["Children"] + result["Babies"]).gt(0)).astype(int)
-        # NULL agency/company means not applicable in the source, represented by 0.
+        # Record whether an agent or company is associated with the booking.
         result["hasCompany"] = result["Company"].notna().astype(int)
         result["hasAgent"] = result["Agent"].notna().astype(int)
         result["TotalNights"] = result["StaysInWeekendNights"] + result["StaysInWeekNights"]
@@ -108,5 +106,5 @@ def build_preprocessor(task):
             ("encode", OneHotEncoder(handle_unknown="ignore", sparse_output=False, dtype=np.float32)),
         ]), categorical),
     ], remainder="drop")
-    # Trees need no scaling. Dense matrices preserve genuine numeric zeros for XGB.
+    # Scaling, when needed, is added by the model pipeline.
     return Pipeline([("features", BookingFeatures()), ("columns", columns)])

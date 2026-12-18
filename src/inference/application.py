@@ -87,6 +87,7 @@ def candidates():
 
 
 def analyze():
+    """Summarize the cleaned bookings and data-quality counts."""
     df, audit = load_h2(PROJECT_ROOT / load_config()["paths"]["raw_data"])
     numeric = df.select_dtypes(include="number")
     return {"dataset": "H2 City Hotel", "audit": audit, "columns": {c: str(df[c].dtype) for c in df},
@@ -97,6 +98,7 @@ def analyze():
 
 
 def select_models():
+    """Choose models using training CV and save the selection."""
     destination = experiments.ROOT / "deployment.json"
     if destination.exists():
         return read_json(destination)
@@ -133,6 +135,7 @@ def select_models():
 
 
 def load_selected(task, choice):
+    """Load the chosen saved pipeline after checking its file."""
     name, version = choice["name"], choice["version"]
     if (experiments.ROOT / f"{name}_frozen.json").exists():
         return experiments.load_model(read_json(experiments.ROOT / f"{name}_frozen.json"), version)
@@ -186,6 +189,7 @@ def rebuild_selected():
 
 
 def predict(records, task="regression", model="auto"):
+    """Validate booking inputs and predict using a saved pipeline."""
     if task == "clustering":
         from src.inference.task1 import predict_bookings
         return predict_bookings(records, "clustering")
@@ -216,6 +220,7 @@ def predict(records, task="regression", model="auto"):
 
 
 def inspect_clustering(algorithm):
+    """Read saved clustering comparisons and profiles."""
     files = {
         "kmeans": ["outputs/task1/tables/kmeans_metrics.csv", "outputs/task1/tables/kmeans_optimized_profiles.csv"],
         "dbscan": ["outputs/tables/dbscan_phase2_search.csv", "outputs/tables/dbscan_phase2_tuned_profiles.csv"],

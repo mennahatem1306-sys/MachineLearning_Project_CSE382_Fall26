@@ -1,11 +1,8 @@
-"""Task 5 Phase 2: Agglomerative baseline vs optimised on the six shared clustering inputs.
+"""Compare baseline and optimized Agglomerative clustering on sampled bookings.
 
-    python -m src.clustering.agglomerative_phase2
-
-Provisional Task 5 protocol (not a team approval): reports/phase2/task5_experimental_protocol.md.
-Writes outputs/task5/ only; the Phase 1 outputs/tables/agglomerative_* files are not touched.
-AgglomerativeClustering cannot assign unseen bookings: src/inference/task5.py loads the saved results instead.
-"""
+Run: python -m src.clustering.agglomerative_phase2
+Settings: configs/phase2_task5.yaml.
+This algorithm describes historical bookings; it cannot predict new labels."""
 
 import json
 from time import perf_counter
@@ -23,6 +20,7 @@ SCORE = "silhouette_fit_metric"  # silhouette under the candidate's own distance
 
 
 def run(df=None, root=None, t5=None):
+    """Compare clustering settings and check stability on repeated samples."""
     config, t5 = load_config(), t5 or task5_config()
     s, seed = t5["agglomerative"], config["random_seed"]
     features, floor = list(s["features"]), s["search"]["min_cluster_fraction"]

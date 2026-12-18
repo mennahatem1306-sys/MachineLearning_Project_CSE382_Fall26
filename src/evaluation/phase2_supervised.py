@@ -1,10 +1,8 @@
-"""Tasks 3/6: reproducible development, frozen selection, explicit final evaluation.
+"""Run XGBoost and PCA/LDA experiments using the shared evaluation setup.
 
-python -m src.evaluation.phase2_supervised develop --suite task3
-python -m src.evaluation.phase2_supervised develop --suite pca
-python -m src.evaluation.phase2_supervised final-test
-python -m src.evaluation.phase2_supervised rebuild
-"""
+Run: python -m src.evaluation.phase2_supervised develop --suite all
+Other actions: rebuild and final-test.
+Settings are selected using training CV; test results are recorded separately."""
 
 import argparse
 import hashlib
@@ -76,6 +74,7 @@ def settings():
 
 
 def build_pipeline(task, family="xgboost", representation="original"):
+    """Connect preprocessing, an optional PCA/LDA step and the model."""
     if family == "xgboost":
         from xgboost import XGBClassifier, XGBRegressor
         estimator = (XGBClassifier if task == "classification" else XGBRegressor)(
@@ -136,6 +135,7 @@ def positive_cv(key, value):
 
 
 def develop_one(task, family="xgboost", representation="original"):
+    """Compare baseline and tuned models using training CV and validation."""
     ROOT.mkdir(parents=True, exist_ok=True)
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     name = f"{family}_{task}_{representation}"
@@ -145,6 +145,7 @@ def develop_one(task, family="xgboost", representation="original"):
         return json.loads(frozen_path.read_text())
     if (ROOT / "final_test.json").exists():
         raise RuntimeError("Final test recorded. Do not add development experiments to this run.")
+    # Load the data, feature policy and shared splits.
     config, cfg = load_config(), settings()
     data_path = PROJECT_ROOT / config["paths"]["raw_data"]
     df, audit = load_h2(data_path)
@@ -159,6 +160,7 @@ def develop_one(task, family="xgboost", representation="original"):
     primary = "MAE" if task == "regression" else "F1"
     metric_map = scoring(task)
     print(f"{name}: {len(train)} train, {len(val)} validation, {len(test)} reserved test", flush=True)
+    # Compare baseline CV scores with the parameter search.
     with threadpool_limits(limits=cfg["threads"]):
         start = perf_counter()
         baseline_cv = cross_validate(clone(base), X.loc[train], y.loc[train], cv=cv, scoring=metric_map,
@@ -184,6 +186,7 @@ def develop_one(task, family="xgboost", representation="original"):
         search.fit(X.loc[train], y.loc[train])
         search_seconds = perf_counter() - start
     pd.DataFrame(search.cv_results_).to_csv(ROOT / f"{name}_search.csv", index=False)
+    # Save validation scores, fold scores and fitted pipelines.
     variants, rows, fold_rows = {}, [], []
     for version, model in (("baseline", baseline), ("tuned", search.best_estimator_)):
         cv_values = {}
@@ -221,6 +224,7 @@ def develop_one(task, family="xgboost", representation="original"):
         print(f"{name}/{version}: CV {primary}={cv_values[primary]['mean']:.5f}; validation={val_scores[primary]:.5f}", flush=True)
     pd.DataFrame(rows).to_csv(ROOT / f"{name}_metrics.csv", index=False)
     pd.DataFrame(fold_rows).to_csv(ROOT / f"{name}_cv_folds.csv", index=False)
+    # Select by training CV before evaluating the test set.
     b, t = (variants[v]["cv"][primary]["mean"] for v in ("baseline", "tuned"))
     selected = "tuned" if (t < b if task == "regression" else t > b) else "baseline"
     metadata = {"name": name, "task": task, "family": family, "representation": representation,

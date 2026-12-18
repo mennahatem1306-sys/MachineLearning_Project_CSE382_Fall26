@@ -1,4 +1,4 @@
-"""Standalone Task 3 saved-pipeline inference (never trains)."""
+"""Predict ADR or cancellation using saved XGBoost pipelines."""
 
 import argparse
 import json

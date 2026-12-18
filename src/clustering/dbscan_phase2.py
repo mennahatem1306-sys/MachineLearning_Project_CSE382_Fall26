@@ -1,3 +1,5 @@
+"""Search DBSCAN settings and save cluster metrics, profiles and a PCA plot."""
+
 from itertools import product
 from pathlib import Path
 from time import perf_counter
@@ -14,6 +16,7 @@ from src.clustering.dbscan_baseline import prepare_features
 
 
 def main():
+    """Search eps and min_samples using unsupervised cluster scores."""
     root = Path(__file__).resolve().parents[2]
     features = prepare_features()
     scaled = StandardScaler().fit_transform(features)

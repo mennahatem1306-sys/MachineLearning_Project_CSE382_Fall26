@@ -1,4 +1,4 @@
-"""Saved-artifact inference: no training on import, load or prediction."""
+"""Predict ADR or K-Means labels using saved pipelines; never train here."""
 
 import argparse
 from pathlib import Path

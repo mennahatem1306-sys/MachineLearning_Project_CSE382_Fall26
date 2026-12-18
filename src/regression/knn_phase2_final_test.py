@@ -1,3 +1,5 @@
+"""Evaluate baseline and tuned KNN on the test set; reuse saved results."""
+
 from pathlib import Path
 
 import joblib
@@ -10,6 +12,7 @@ from src.preprocessing.booking import load_h2, task_features
 
 
 def main():
+    """Return saved test scores, or evaluate once if no results exist."""
     root = Path(__file__).resolve().parents[2]
     output = root / "outputs/tables/knn_phase2_final_test.csv"
 

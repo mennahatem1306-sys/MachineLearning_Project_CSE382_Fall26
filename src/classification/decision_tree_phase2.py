@@ -1,12 +1,9 @@
-"""Task 5 Phase 2: Decision Tree baseline vs tuned, frozen selection, one-time final test.
+"""Train and tune the Decision Tree, then evaluate the selected settings.
 
-    python -m src.classification.decision_tree_phase2               # baseline, search, validation, freeze
-    python -m src.classification.decision_tree_phase2 --final-test  # once, after the freeze
-    python -m src.classification.decision_tree_phase2 --rebuild-artifacts  # fresh clone: all Task 5 artifacts
-
-Provisional Task 5 protocol (not a team approval): reports/phase2/task5_experimental_protocol.md.
-The Phase 1 baseline outputs (outputs/decision_tree_classification_*) are never written here.
-"""
+Run: python -m src.classification.decision_tree_phase2
+Restore saved models: add --rebuild-artifacts
+Final test: add --final-test (reuses results if already recorded).
+See reports/phase2/task5_experimental_protocol.md for experiment decisions."""
 
 import argparse
 from datetime import datetime, timezone
@@ -192,6 +189,7 @@ def develop(df=None, root=None, t5=None, n_jobs=-1):
     print(f"Task 5 Decision Tree: train={len(train):,} validation={len(validation):,} test={len(test):,} "
           "(test not used)", flush=True)
 
+    # Train the baseline and search the Decision Tree settings.
     baseline = build_pipeline()
     started = perf_counter()
     baseline_cv = cross_validate(clone(baseline), X_train, y_train, cv=folds, scoring=SCORING, n_jobs=n_jobs)

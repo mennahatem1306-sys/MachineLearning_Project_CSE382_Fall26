@@ -1,21 +1,9 @@
-"""Task 4: Logistic Regression + LDA for IsCanceled (owner: Fadi Adel Albert, 23P0198).
+"""Compare Logistic Regression with original, PCA and LDA features.
 
-Baseline vs tuned Logistic Regression on three feature representations that share
-the team's classification rows, stratified 70/15/15 split and five training CV folds:
-
-    original  preprocessing -> StandardScaler -> LogisticRegression
-    pca       preprocessing -> StandardScaler -> PCA                       -> LogisticRegression
-    lda       preprocessing -> StandardScaler -> LinearDiscriminantAnalysis -> LogisticRegression
-
-Every learned step (imputation, encoding, scaling, PCA, LDA, the classifier) sits
-inside one Pipeline, so it is refitted on the training part of every CV fold and
-never sees validation or test rows. Selection = highest mean training-CV F1.
-
-    python -m src.classification.logistic_phase2 develop        # baseline + grid search, validation only
-    python -m src.classification.logistic_phase2 final-test     # once, after choices are frozen
-    python -m src.classification.logistic_phase2 rebuild        # re-create missing .joblib files, no search
-    python -m src.classification.logistic_phase2 predict --input examples/phase2_bookings.json
-"""
+Owner: Fadi Adel Albert (23P0198).
+Run: python -m src.classification.logistic_phase2 develop
+Other actions: rebuild, final-test, predict.
+Preprocessing and projections are fitted within each training CV fold."""
 
 import argparse
 import json
@@ -134,6 +122,7 @@ def develop_one(representation, data, cfg):
     if (ROOT / "final_test.json").exists():
         raise RuntimeError("Task 4 final test already recorded; do not add development experiments.")
     config, data_path, df, audit, train, val, test, cv, assignments, X, y = data
+    # Fit each representation using the same rows and CV folds.
     base = build_pipeline(representation, cfg)
     space = search_space(representation, cfg)
     metric_map = scoring(TASK)
@@ -156,6 +145,7 @@ def develop_one(representation, data, cfg):
     results = pd.DataFrame(search.cv_results_)
     results.to_csv(ROOT / f"{name}_search.csv", index=False)
 
+    # Save baseline and tuned validation results and models.
     variants, rows, fold_rows = {}, [], []
     for version, model in (("baseline", baseline), ("tuned", search.best_estimator_)):
         cv_values = {}

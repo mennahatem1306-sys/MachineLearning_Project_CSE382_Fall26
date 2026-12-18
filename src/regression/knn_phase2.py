@@ -1,3 +1,5 @@
+"""Train and tune KNN regression using the shared data splits."""
+
 from pathlib import Path
 import joblib
 import pandas as pd
@@ -10,7 +12,10 @@ from src.preprocessing.booking import build_preprocessor, load_h2, task_features
 
 
 def main():
+    """Train the baseline, search KNN settings and save validation results."""
     root = Path(__file__).resolve().parents[2]
+
+    # Load bookings and reuse the saved regression splits.
     bookings, _ = load_h2(root / "data/raw/H2.csv")
     splits = pd.read_csv(
         root / "outputs/xgb_regression_splits.csv",
@@ -28,6 +33,8 @@ def main():
     validation_rows = splits.index[splits["split"].eq("validation")]
     features = task_features("regression")
 
+
+    # Build the booking preprocessing and KNN model.
     pipeline = Pipeline([
         ("preprocessing", build_preprocessor("regression")),
         ("model", KNeighborsRegressor(
@@ -44,6 +51,8 @@ def main():
     print(f"Validation RMSE: {root_mean_squared_error(actual, predictions):.4f}")
     print(f"Validation R2:   {r2_score(actual, predictions):.4f}")
 
+
+    # Tune using the saved training folds only.
     train_folds = splits.loc[train_rows, "cv_fold"]
     if set(train_folds.unique()) != {1, 2, 3, 4, 5}:
         raise ValueError("Expected five saved CV folds for the training rows.")
@@ -71,6 +80,8 @@ def main():
     print(f"Tuned validation MAE: {mean_absolute_error(actual, tuned_predictions):.4f}")
     print(f"Tuned validation RMSE: {root_mean_squared_error(actual, tuned_predictions):.4f}")
     print(f"Tuned validation R2: {r2_score(actual, tuned_predictions):.4f}")
+
+    # Save the search scores and selected pipeline.
     tables_dir = root / "outputs/tables"
     tables_dir.mkdir(parents=True, exist_ok=True)
 

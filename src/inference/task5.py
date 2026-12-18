@@ -1,13 +1,8 @@
-"""Task 5 interfaces for the application (Task 6). They load saved artifacts only and never train.
+"""Load saved Decision Tree predictions and Agglomerative clustering results.
 
-    from src.inference.task5 import predict_cancellation, load_agglomerative_results
-
-    predict_cancellation([{...booking...}])   # Decision Tree: P(canceled) and 0/1 prediction
-    load_agglomerative_results()              # saved sample assignments, profiles, metrics, figures
-
-AgglomerativeClustering cannot assign unseen bookings, so there is deliberately no clustering predict function.
-Do not load joblib files from untrusted sources.
-"""
+predict_cancellation(records) returns labels and probabilities.
+load_agglomerative_results() returns historical cluster results.
+Load joblib files only from trusted sources."""
 
 import hashlib
 import json

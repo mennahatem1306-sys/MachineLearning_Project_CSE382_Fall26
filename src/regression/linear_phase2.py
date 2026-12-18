@@ -1,4 +1,4 @@
-"""Baseline and tuned LinearRegression; a separate command evaluates frozen artifacts."""
+"""Train, tune and evaluate Linear Regression for ADR."""
 
 import argparse
 from time import perf_counter
@@ -9,7 +9,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from sklearn.base import clone
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import GridSearchCV, cross_validate
@@ -26,25 +25,37 @@ from src.evaluation.task1_protocol import (
 
 
 def build_pipeline():
+    """Combine booking preparation, numeric scaling and Linear Regression."""
     preprocessing = build_preprocessor("regression")
     columns = preprocessing.named_steps["columns"]
-    numeric = Pipeline([("impute", SimpleImputer(strategy="median", keep_empty_features=True)),
-                        ("scale", StandardScaler())])
-    columns.set_params(numeric=numeric, sparse_threshold=1.0,
-                       categorical__encode__sparse_output=True)
-    return Pipeline([("preprocessing", preprocessing), ("model", LinearRegression())])
+    numeric = Pipeline([
+        ("impute", SimpleImputer(strategy="median", keep_empty_features=True)),
+        ("scale", StandardScaler()),
+    ])
+    columns.set_params(
+        numeric=numeric,
+        sparse_threshold=1.0,
+        categorical__encode__sparse_output=True,
+    )
+    return Pipeline([
+        ("preprocessing", preprocessing),
+        ("model", LinearRegression()),
+    ])
 
 
 def scores(y, prediction):
+    """Calculate the regression error metrics."""
     mse = float(mean_squared_error(y, prediction))
     return {"MAE": float(mean_absolute_error(y, prediction)), "MSE": mse,
             "RMSE": float(np.sqrt(mse)), "R2": float(r2_score(y, prediction))}
 
 
 def develop():
+    """Train, tune and save results without scoring the test set."""
     paths = directories()
     if (paths["tables"] / "linear_final_test.json").exists():
         raise RuntimeError("Final evaluation already exists. Use main.py task1 --run-dir outputs/task1_reproduction for a separate reproduction; do not retune against the scored holdout.")
+    # Load data and use the shared regression splits.
     config, df, audit, data_path = context()
     train, val, test, cv, assignments = supervised_split(df, config)
     X, y = df[task_features("regression")], df.ADR
@@ -52,19 +63,34 @@ def develop():
         raise ValueError("Nonfinite training ADR requires investigation.")
     assignments.to_csv(paths["tables"] / "linear_splits.csv")
     baseline = build_pipeline()
-    scoring = {"MAE": "neg_mean_absolute_error", "MSE": "neg_mean_squared_error", "R2": "r2"}
+    scoring = {
+        "MAE": "neg_mean_absolute_error",
+        "MSE": "neg_mean_squared_error",
+        "R2": "r2",
+    }
     print(f"Linear Regression: {len(train):,} train / {len(val):,} validation / {len(test):,} reserved test", flush=True)
+    # Evaluate the baseline, then search the configured parameters.
     with threadpool_limits(limits=4):
-        base_cv = cross_validate(baseline, X.loc[train], y.loc[train], cv=cv, scoring=scoring)
+        base_cv = cross_validate(
+            baseline, X.loc[train], y.loc[train], cv=cv, scoring=scoring
+        )
         started = perf_counter()
         baseline.fit(X.loc[train], y.loc[train])
         base_fit = perf_counter() - started
-        search = GridSearchCV(build_pipeline(), task1_config()["regression"]["search"],
-                              cv=cv, scoring=scoring, refit="MAE", n_jobs=1, return_train_score=False)
+        search = GridSearchCV(
+            build_pipeline(),
+            task1_config()["regression"]["search"],
+            cv=cv,
+            scoring=scoring,
+            refit="MAE",
+            n_jobs=1,
+            return_train_score=False,
+        )
         started = perf_counter()
         search.fit(X.loc[train], y.loc[train])
         search_time = perf_counter() - started
         tuned = search.best_estimator_
+        # Compare validation scores and save both pipelines.
         result_rows = []
         for version, model, fit_seconds in [("baseline", baseline, base_fit),
                                              ("tuned", tuned, search.refit_time_)]:
@@ -75,6 +101,7 @@ def develop():
                           "predicted_ADR": prediction}).to_csv(paths["tables"] / f"linear_{version}_validation_predictions.csv", index=False)
             joblib.dump(model, paths["artifacts"] / f"linear_{version}.joblib", compress=3)
 
+    # Save fold scores and their mean and standard deviation.
     cv_rows = []
     best = search.best_index_
     for fold in range(config["split"]["cv_folds"]):
@@ -99,7 +126,7 @@ def develop():
     base_cv_mae = float(-base_cv["test_MAE"].mean())
     tuned_cv_mae = float(-search.best_score_)
     selected = "tuned" if tuned_cv_mae < base_cv_mae else "baseline"
-    model_path = paths["artifacts"] / f"linear_{selected}.joblib"
+    # Record the selected settings before final test evaluation.
     metadata = {
         **provenance(config, audit, data_path), "raw_features": task_features("regression"),
         "split_sizes": {"train": len(train), "validation": len(val), "test": len(test)},
